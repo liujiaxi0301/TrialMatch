@@ -89,7 +89,8 @@ Reports are generated under ignored `artifacts/ms4/`; CI uploads them as
 `ms4-application-reports`. For remote verification, open
 [this branch's Actions runs](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Ayixiao%2Fms4-infra)
 and select the run matching the commit being reviewed. The `application`, `pipeline`
-and `retrieval-runtime` jobs must all pass. Patient-processing and retrieval-metric
+and `retrieval-runtime` jobs must all pass. Application builds are conditional on
+component image hashes; component checks and the full integration suite always run. Patient-processing and retrieval-metric
 tests have separate steps with counts in the logs. CI does not redeploy the cloud app.
 
 ### Local live demo and quality checks
@@ -143,7 +144,8 @@ flowchart TD
     checks --> app[Application]
     checks --> pipeline[Pipeline]
     checks --> retrieval[Retrieval runtime]
-    app --> quality[Build, pre-commit and Python coverage]
+    app --> images[Build changed image groups or load exact cached images]
+    images --> quality[Component checks, lint and Python coverage]
     quality --> services[Start offline services]
     services --> persistence[Verify Chroma persistence]
     persistence --> browser[Run Playwright E2E]

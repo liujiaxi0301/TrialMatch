@@ -70,6 +70,11 @@ of satisfied criteria, not a probability of eligibility.
 | Some assessments or the explanation fail | 200 with `result_status=PARTIAL`, preserved assessments and `errors[]`. |
 | No retrieved candidates, without dependency errors | 200 with `result_status=NO_CANDIDATES`. |
 
+An uncaught backend `TimeoutError` returns 504 with `SCREENING_TIMEOUT`.
+Provider timeout failures caught inside the workflow follow the dependency/partial
+response rules above. The browser has a five-minute wait limit; cancellation does
+not guarantee backend cancellation. [Call sequence and timeout boundaries](APPLICATION_DESIGN.md#4-screening-request-sequence).
+
 Consumers must check `result_status` and `errors`, not only HTTP 200. Dependencies
 never masquerade as an unknown patient or invalid clinical input. Error details
 omit raw credentials, provider payloads and internal parser messages.

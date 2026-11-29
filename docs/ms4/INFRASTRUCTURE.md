@@ -129,18 +129,40 @@ It also verifies index switching, failed-switch recovery and rollback through
 | `playwright-report/index.html`, `browser-results.xml` | Browser test results |
 | `browser-results/` | Failure screenshots and traces |
 | `screening.png` | Successful browser flow screenshot |
-| `ci.log` | Complete application build and test output |
+| GitHub Actions step logs | Component builds, lint and full test execution |
 | `containers.txt`, `containers.log` | Service status and logs, collected by CI |
 
-`.github/workflows/pipeline-checks.yml` runs on pushes and pull requests. The
-`application` job executes `make ci`, including the same pre-commit checks, uploads
-reports even on failure, then cleans up. The existing `pipeline` and
-`retrieval-runtime` jobs also run their suites through pytest. `pipeline` includes
-`services/patient_processing/tests/`; `retrieval-runtime` includes
-`evaluation/retrieval/test_benchmark.py`. Their results appear as separate test steps
-in Actions. No GCP secrets are
-required and no deployment is triggered. A failed check makes the workflow red;
-requiring green checks before merging is a separate GitHub branch protection setting.
+`.github/workflows/pipeline-checks.yml` runs on every push and pull request.
+The `application` job has separate build and check steps for the four local
+components, followed by the complete integration suite:
+
+| Image group | Cache inputs (in addition to Docker/Compose configuration) | Checks on every run |
+| --- | --- | --- |
+| Frontend + browser tests | Frontend assets, browser tests, npm lockfile and formatting config | Prettier, Nginx config, real browser E2E |
+| API + Python tests | Backend Python, prompts, API adapter, required cloud helpers and Python lockfile | Ruff, pytest and the 50% coverage gate |
+| Trial processing | Parser scripts, `prepare_data.py` and service lockfile | Validate committed data and checksums |
+| Chroma | Its Dockerfile and lockfile | Heartbeat, persistence and index switch/rollback |
+
+Each group caches its Docker images under an exact hash of its own inputs. A
+retrieval Python change invalidates the API group, not the frontend group. On a
+cache hit the build step is skipped and the saved images are loaded; when the
+cache is absent or evicted, only that group is rebuilt. There are no fallback
+cache keys. Image caches are saved only after successful application checks.
+Bump the relevant `v1` cache-key prefix to refresh an unchanged base-image tag.
+
+All tests still run on every push/PR, including documentation-only changes.
+Integration starts the cached or newly built images with `--no-build`, then tests
+Chroma persistence, switching/rollback and Chromium → Nginx → FastAPI. Cache reuse
+never substitutes for testing the current checkout. The local application
+pre-commit hook is replaced in CI by explicit lint/format/coverage steps; the
+other hooks still run. Local `make ci` remains the full build-and-test command.
+
+The `pipeline` and `retrieval-runtime` jobs retain their independent locked
+Python environments and suites, including patient processing, frozen evaluation
+and retrieval metrics. Reports are uploaded even on failure, followed by cleanup.
+No GCP secrets or deployment are involved. Failed builds, lint, tests, health
+checks or coverage below 50% fail CI. Requiring green checks before merging is
+a separate GitHub branch protection setting.
 
 ## Adding tests
 

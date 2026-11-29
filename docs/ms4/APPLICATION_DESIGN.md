@@ -118,32 +118,58 @@ sequenceDiagram
     actor User
     participant UI as Browser
     participant Proxy as Nginx
-    participant API as FastAPI
-    participant WF as ScreeningWorkflow
-    participant DS as DataStore
-    participant RET as Retriever
-    participant Judge as Rules / Gemini
+    participant API as FastAPI / Workflow
+    participant RET as Retrieval
+    participant Rules as Evidence rules
+    participant Model as Gemini
+    participant Guard as Judgment validation / guard
 
     User->>UI: Select patient and enter question
-    UI->>Proxy: POST /screen
-    Proxy->>API: Forward HTTP request
-    API->>WF: ScreenRequest
-    WF->>DS: Load patient and selected trial records
-    DS-->>WF: Patient facts, criteria and source hashes
-    WF->>RET: Rank candidate trials
-    alt Offline
-        RET-->>WF: BM25 results
-        WF->>Judge: Apply rules and abstain if unsupported
-    else Live
-        RET-->>WF: Hybrid BM25 / vector results
-        WF->>Judge: Apply rules and optional Gemini judgments
+    UI->>Proxy: POST /screen (browser waits up to 300 s)
+    Proxy->>API: Forward request (300 s read inactivity timeout)
+    Note over API,Guard: Logical modules; rules and guard execute inside the API container
+    API->>RET: Stage 1: rank trials for the question
+    Note over RET: Offline: BM25; live: BM25 + matching vector index
+    RET-->>API: Candidate trial IDs and scores
+    loop Each candidate trial
+        API->>Rules: Stage 2: assess each criterion against patient facts
+        Rules-->>API: Supported judgments and unresolved criteria
+        alt Live mode and inference budget available
+            API->>Model: Batch unresolved criteria with selected evidence
+            Note over API,Model: 45 s per provider HTTP attempt; bounded retries
+            Model-->>API: Proposed judgments with evidence IDs
+            API->>Guard: Validate IDs/citations and check evidence support
+            Guard-->>API: Verified judgments or UNKNOWN with reasons
+            Note over API,Guard: Preserve valid entries; retry invalid output once; retain persistent errors
+        else Offline or budget exhausted
+            Note over API: Unsupported criteria remain UNKNOWN
+        end
+        API->>API: Check patient fact IDs; aggregate status and evidence
     end
-    Judge-->>WF: Criterion assessments with evidence IDs
-    WF-->>API: ScreenResponse with provenance and warnings
-    API-->>Proxy: HTTP / JSON
+    API-->>Proxy: ScreenResponse with judgments, warnings and errors
     Proxy-->>UI: HTTP / JSON
-    UI-->>User: Display trials, criteria and evidence
+    UI-->>User: Display trials, criteria and supporting evidence
 ```
+
+`POST /screen` is synchronous: the FastAPI `def` handler executes in a worker
+thread and returns after retrieval and assessment finish. The browser uses
+asynchronous `fetch`, but still waits for that response. There is no background
+job or polling endpoint. Criterion judgments can be batched into one model call;
+they are not necessarily one HTTP request per criterion.
+
+| Boundary | Limit and behavior |
+| --- | --- |
+| Gemini SDK | 45 seconds per HTTP attempt. The provider wrapper retries selected network errors once and selected 429/5xx errors at most twice. This is not a 45-second whole-screening limit. |
+| Judgment validation | At most one repair attempt for invalid output; valid sibling judgments are preserved. This is separate from transport retries. |
+| Nginx → API | `proxy_read_timeout 300s`: maximum inactivity between upstream reads, not a guaranteed backend execution deadline. |
+| Browser | Aborts its wait after 300 seconds, or when the user cancels. Controls recover; the POST is not automatically retried. |
+
+Browser cancellation or proxy timeout does **not** guarantee that Python work or
+an already-started provider request stops. There is no hard whole-request backend
+deadline. An uncaught `TimeoutError` maps to HTTP 504; provider failures handled
+inside the workflow can instead produce 503 or a 200 `PARTIAL` response. See the
+[API contract](API_CONTRACT.md) for response handling. The timeout configuration
+lives in `providers.py`, `docker/frontend/nginx.conf`, and the frontend `app.js`.
 
 Each criterion may be `MET`, `NOT_MET`, or `UNKNOWN`. Trial-level outcomes include `SCREENING_BARRIER`, `NEEDS_MORE_INFORMATION`, and `POTENTIAL_MATCH_FOR_REVIEW`. Missing evidence is not interpreted as a negative clinical finding. A candidate's match score summarizes assessed criteria and is not an enrollment probability.
 

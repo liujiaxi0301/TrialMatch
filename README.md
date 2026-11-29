@@ -15,7 +15,7 @@ information. This is a research demo, not a clinical eligibility decision.
 - Data/provenance validation, browser review tests and application design documentation.
 - Separate frontend and API containers, with one-command local startup.
 - Shared Python and frontend formatting, code/config checks and service dependency locks.
-- GitHub Actions repeats the checks, builds images and tests the real browser-to-API flow.
+- GitHub Actions builds changed component images, reuses unchanged images and runs all checks, including the real browser-to-API flow.
 - Backend coverage must reach 50%; test failures also fail CI. Reports are saved as CI artifacts.
 - A container recreation test verifies Chroma persistence.
 - Question-focused trial retrieval, better patient-evidence selection, bounded numeric/date rules and isolated judgment retries, with before/after quality evaluation.

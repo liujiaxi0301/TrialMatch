@@ -29,11 +29,97 @@ jobs:
         with:
           version: "0.13.1"
           python-version: "3.12"
-      - name: Build, check code and format, test coverage and exercise the browser
+      - name: Prepare report and image directories
         run: |
-          mkdir -p artifacts/ms4
-          set -o pipefail
-          make ci 2>&1 | tee artifacts/ms4/ci.log
+          make dirs
+          mkdir -p "$RUNNER_TEMP/trialmatch-images"
+          echo "LOCAL_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "LOCAL_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      # Each exact key covers that component's image inputs. No fallback keys:
+      # a changed component must build; unchanged components can reuse images.
+      - name: Cache frontend and browser-test images
+        id: frontend-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/trialmatch-images/frontend.tar
+          key: ms4-frontend-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/frontend/**', 'services/frontend/static/**', 'services/frontend/e2e/**', '.prettierrc.json', '.dockerignore', 'docker-compose*.yml') }}
+      - name: Cache API and Python-test images
+        id: api-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/trialmatch-images/api.tar
+          key: ms4-api-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/rag-api/**', 'services/rag_workflow/**/*.py', 'services/rag_workflow/prompts/**', 'services/frontend/*.py', 'cloud/__init__.py', 'cloud/tasks.py', 'cloud/release.py', '.dockerignore', 'docker-compose*.yml') }}
+      - name: Cache trial-processing image
+        id: processing-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/trialmatch-images/processing.tar
+          key: ms4-processing-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/trial-processing/**', 'services/trial_ingestion/scripts/*.py', 'prepare_data.py', '.dockerignore', 'docker-compose*.yml') }}
+      - name: Cache Chroma image
+        id: chroma-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/trialmatch-images/chroma.tar
+          key: ms4-chroma-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/chromadb/**', '.dockerignore', 'docker-compose*.yml') }}
+      - name: Load unchanged component images
+        run: |
+          shopt -s nullglob
+          for image in "$RUNNER_TEMP"/trialmatch-images/*.tar; do
+            docker load --input "$image"
+          done
+      - name: Build frontend only when its image inputs changed or cache is absent
+        if: steps.frontend-cache.outputs.cache-hit != 'true'
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.test.yml build frontend browser-tests
+          docker save --output "$RUNNER_TEMP/trialmatch-images/frontend.tar" trialmatch-ci-frontend trialmatch-ci-browser-tests
+      - name: Build API only when its image inputs changed or cache is absent
+        if: steps.api-cache.outputs.cache-hit != 'true'
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.test.yml build rag-api api-tests
+          docker save --output "$RUNNER_TEMP/trialmatch-images/api.tar" trialmatch-ci-rag-api trialmatch-ci-api-tests
+      - name: Build trial processing only when its image inputs changed or cache is absent
+        if: steps.processing-cache.outputs.cache-hit != 'true'
+        run: |
+          docker compose build trial-processing
+          docker save --output "$RUNNER_TEMP/trialmatch-images/processing.tar" trialmatch-ci-trial-processing
+      - name: Build Chroma only when its image inputs changed or cache is absent
+        if: steps.chroma-cache.outputs.cache-hit != 'true'
+        run: |
+          docker compose build rag-chromadb
+          docker save --output "$RUNNER_TEMP/trialmatch-images/chroma.tar" trialmatch-ci-rag-chromadb
+
+      - name: Check credentials, configuration and service dependency locks
+        env:
+          # The application hook is executed explicitly in the steps below,
+          # without its local --build commands rebuilding cached images.
+          SKIP: application-checks
+        run: |
+          make pre-commit
+          bash -n scripts/ms4/check_coverage.sh
+          docker compose -f docker-compose.yml -f docker-compose.test.yml config --quiet
+      - name: Check Python lint and formatting
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T api-tests ruff check --no-cache --config ruff.toml cloud services evaluation prepare_data.py scripts
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T api-tests ruff format --check --no-cache --config ruff.toml cloud services evaluation prepare_data.py scripts
+      - name: Test API and backend with the coverage gate
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T -e COVERAGE_MIN api-tests
+      - name: Check frontend formatting and Nginx configuration
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T browser-tests npm run format:check
+          docker compose run --no-build --rm --no-deps -T frontend nginx -t
+      - name: Test trial processing against the committed snapshot
+        run: docker compose run --no-build --rm --no-deps -T trial-processing
+      - name: Check Chroma startup and heartbeat
+        run: docker compose up --no-build --no-deps --wait --wait-timeout 180 -d rag-chromadb
+      - name: Start the integrated offline app without rebuilding images
+        env:
+          TRIALMATCH_MODE: offline
+        run: docker compose up --no-build --remove-orphans --wait --wait-timeout 180 -d
+      - name: Test Chroma persistence, index switching and rollback
+        run: make system-test
+      - name: Test browser flows through the actual frontend and API
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T browser-tests
       - name: Collect service status and logs
         if: always()
         run: |
