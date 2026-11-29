@@ -118,6 +118,8 @@ def validate_patient(patient: dict) -> dict:
             raise ValueError("Duplicate patient fact_id")
         ids.add(fact["fact_id"])
         validate_code(fact.get("code"))
+        validate_code(fact.get("raw_verification_status"))
+        validate_code(fact.get("raw_clinical_status"))
         components = fact.get("components", [])
         if not isinstance(components, list) or any(not isinstance(c, dict) for c in components):
             raise ValueError("Observation components must be objects in an array")
@@ -129,6 +131,8 @@ def validate_patient(patient: dict) -> dict:
                 not isinstance(value, dict) or not isinstance(value.get("type", ""), str)
             ):
                 raise ValueError("Fact values must be objects with a string type")
+            if isinstance(value, dict) and value.get("type") == "CodeableConcept":
+                validate_code(value.get("data"))
         for period_key in ("effective_period", "performed_period", "onset_period"):
             period = fact.get(period_key)
             if period is not None and (

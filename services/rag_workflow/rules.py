@@ -180,7 +180,13 @@ def parse_measurement(text: str) -> dict | None:
 
 
 def canonical_unit(unit: str) -> str:
-    return unit.lower().replace(" ", "").replace("²", "2").replace("^2", "2")
+    return (
+        unit.lower()
+        .replace(" ", "")
+        .replace("²", "2")
+        .replace("^2", "2")
+        .replace("{1.73_m2}", "1.73m2")
+    )
 
 
 def measurement_kind(fact: dict, kind: str) -> bool:
@@ -193,6 +199,14 @@ def measurement_kind(fact: dict, kind: str) -> bool:
         return "39156-5" in codes or bool(re.search(r"\bbmi\b|body mass index", names))
     if kind == "hba1c":
         return "4548-4" in codes or bool(re.search(r"hba1c|hemoglobin a1c", names))
+    if kind == "egfr":
+        return "33914-3" in codes or bool(
+            re.search(r"\begfr\b|estimated glomerular filtration rate", names)
+        )
+    if kind == "uacr":
+        return "14959-1" in codes or bool(
+            re.search(r"(?:urine|urinary|micro)albumin.*creatinine.*ratio", names.replace(" ", ""))
+        )
     if not re.search(r"\b(glucose|glycemia)\b", names):
         return False
     nonfasting = bool(re.search(r"non[- ]?fasting", names))

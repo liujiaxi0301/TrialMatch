@@ -142,12 +142,16 @@ class ContextSelector:
         self.facts = {f["fact_id"]: f for f in patient_facts(patient)}
         self.lexical = BM25({key: fact_text(fact) for key, fact in self.facts.items()})
 
+    def query_text(self, criterion: dict) -> str:
+        return criterion["criterion_text"]
+
     def select(self, criterion: dict) -> list[dict]:
-        ranked = self.lexical.rank(criterion["criterion_text"])
+        query = self.query_text(criterion)
+        ranked = self.lexical.rank(query)
         # Tie-break within relevance using event date to retain more recent measurements.
         ranked.sort(key=lambda pair: (pair[1], event_date(self.facts[pair[0]]) or ""), reverse=True)
         demo_id = self.patient["demographics"]["fact_id"]
-        text = criterion["criterion_text"].lower()
+        text = query.lower()
         targeted_codes = set()
         if re.search(r"hba1c|a1c|glycosylated|glycated", text):
             targeted_codes.add("4548-4")
@@ -180,7 +184,7 @@ class ContextSelector:
             dict.fromkeys([demo_id, *diagnosis_ids, *targeted[:4], *[key for key, _ in ranked]])
         )
         result, size = [], 0
-        terms = set(tokens(criterion["criterion_text"]))
+        terms = set(tokens(query))
         for key in ids:
             fact = fact_summary(self.facts[key])
             if "components" in fact:

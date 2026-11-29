@@ -122,6 +122,8 @@ class ApiOperationsTests(unittest.TestCase):
             (("observations", 0, "components"), [{"value": {"type": []}}]),
             (("observations", 0, "effective_period"), ["2020-01-01"]),
             (("observations", 0, "effective_period"), {"start": 123}),
+            (("conditions", 0, "raw_verification_status"), ["confirmed"]),
+            (("observations", 0, "value"), {"type": "CodeableConcept", "data": {"coding": [None]}}),
         ]
         for path, value in cases:
             with self.subTest(path=path):

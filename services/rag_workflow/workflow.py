@@ -12,7 +12,7 @@ from .index import VectorIndex
 from .judge import explain_trial, judge_batch
 from .providers import GeminiProvider, ProviderError
 from .retrieve import ContextSelector, Retriever, fact_summary
-from .refinements import QuestionRetriever, refined_evidence_rule
+from .refinements import EvidenceContextSelector, QuestionRetriever, refined_evidence_rule
 from .rules import unknown
 from .schemas import (
     Coverage,
@@ -139,7 +139,12 @@ class ScreeningWorkflow:
             hits = retriever_type(self.store, self.manifest, vector_index).retrieve(
                 patient, request.question, request.top_k
             )
-            selector = ContextSelector(patient, settings.max_facts_per_criterion)
+            selector_type = (
+                EvidenceContextSelector
+                if settings.screening_policy == "refined"
+                else ContextSelector
+            )
+            selector = selector_type(patient, settings.max_facts_per_criterion)
             batches_left = settings.max_llm_batches
             for hit in hits:
                 trial = self.store.trials[hit["trial_id"]]
