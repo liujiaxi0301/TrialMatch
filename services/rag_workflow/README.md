@@ -48,6 +48,11 @@ rules/model judgments, validates evidence and aggregates the response. Set
 `TRIALMATCH_SCREENING_POLICY=legacy` only to reproduce the earlier patient-expanded
 search and batch validation. The [MS4 quality report](../../evaluation/ms4/README.md)
 compares both policies.
+Evidence search expands abbreviations such as BP and eGFR without changing the
+criterion or inventing patient facts. Rules check explicit renal thresholds,
+confirmed diagnosis dates and unwindowed smoking status in addition to age/labs.
+Invalid model judgments receive their specific validation error in the single
+repair attempt. Persistent failures remain explicit and require human review.
 The default cohort has 25 patients. Patient reference date: `2021-11-30`;
 trial snapshot: `2026-10-11`.
 

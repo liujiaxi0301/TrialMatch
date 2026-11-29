@@ -2,7 +2,7 @@
 
 **Team:** Orange Chicken  
 **Milestone:** MS4  
-**Integration verified:** November 29, 2026. Current changes are verified locally; the published remote CI run predates the final backend/quality integration.
+**Integration verified:** November 29, 2026. Local results are recorded below; select the matching commit in GitHub Actions for its remote status.
 
 ## 1. Testing approach
 
@@ -56,8 +56,8 @@ the pipeline and CPU retrieval suites from GitHub Actions.
 
 | Check | Local result |
 | --- | --- |
-| Backend / frontend Python tests | 176 + 4 passed; 0 failures, 0 skipped |
-| Combined Python statement coverage | **89.42%** (1926 / 2154); threshold 50% |
+| Backend / frontend Python tests | 205 + 4 passed; 0 failures, 0 skipped |
+| Combined Python statement coverage | **89.73%** (2009 / 2239); threshold 50% |
 | Browser E2E through Nginx and FastAPI | **13 passed** |
 | Chroma persistence and HTTP index switching | Passed; failed switches preserved the active index and rollback made no encoder calls |
 | Pipeline, frozen evaluation and patient-processing suites | 152 passed |
@@ -73,7 +73,7 @@ The repository audit also verified offline startup and all 13 browser tests from
 a clean source archive with no `.env`, credentials or existing Docker volume.
 The final standalone image served the UI/API and completed offline screening with
 networking disabled and only input-data mounts; no source code was mounted.
-All 25 valid patient inputs passed validation without modification. Thirteen
+All 25 valid patient inputs passed validation without modification. Fifteen
 malformed-input scenarios now return 422, including invalid coding entries,
 fact IDs, observation values and periods. Both training-pair generators were
 tested to keep negative trials in the positive example's split; the historical
@@ -88,7 +88,17 @@ tests have separate steps with counts in the logs. CI does not redeploy the clou
 
 ### Local live demo and quality checks
 
-On **November 29, 2026**, Chromium exercised all eight benchmark questions for
+The final live HTTP batch covers **all 25 patients**, five rotated question topics
+and both encoders: **50/50 completed**, with zero identity/citation errors. The first
+attempt was 49/50; an uncited model judgment was correctly rejected as UNKNOWN/PARTIAL.
+Adding its specific validation error to the existing single repair prompt resolved
+that case. Both attempts remain in the [quality evidence](../../evaluation/ms4/README.md#latest-follow-up).
+The first batch made 159 generation requests; the final rerun made 12 and reused
+caches. It does not demonstrate a latency improvement. Two separate fresh criterion
+repetitions made 44 model calls with zero cache hits and measured 20 → 14 unnecessary
+UNKNOWN, with no added definite-answer errors.
+
+Earlier on **November 29, 2026**, Chromium exercised all eight benchmark questions for
 seven patients through both retrieval choices: **16/16 browser requests completed**.
 The path was Chromium → Nginx → FastAPI → Chroma/model adapters. Screenshots and
 exported JSON agree on patient, selected encoder, trial and source run. No browser

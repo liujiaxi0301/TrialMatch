@@ -4,7 +4,87 @@ This comparison checks the three MS3 follow-ups: more relevant retrieval, fewer
 unnecessary `UNKNOWN` judgments, and broader testing of answers, evidence and
 failures. Software test coverage is a separate measure.
 
-## Changes
+## Latest follow-up
+
+The second iteration improves patient-evidence selection and bounded numeric/date
+checks. It keeps the first iteration's trial rankings unchanged. On the 33 criteria
+with definite reference answers, mean recall of reference-cited facts in the model
+context rises from **73.64% to 88.79%**. This measures fact selection, not whether
+every reference judgment is clinically sound.
+
+Two fresh Vertex repetitions on the same 115 criteria agree:
+
+| Measure | Previous refined policy | Current policy |
+| --- | ---: | ---: |
+| Correct definite judgments | 13 | **19** |
+| Unnecessary UNKNOWN against the frozen references | 20 | **14** |
+| Wrong or reference-UNKNOWN-to-definite judgments | 0 | **0** |
+| Inference-error criteria | 0 | **0** |
+| Macro F1 | 0.66409 | **0.79430** |
+
+This is a further **30% reduction** in unnecessary UNKNOWN, or **44%** relative
+to the original 25. The current paired checks made **44 fresh generation calls,
+zero cache hits**. The baseline is the earlier saved pair of repetitions, not a
+simultaneous new run. These are known, non-clinician reference cases inspected
+during development; no unseen-test or clinical-validation claim is made.
+
+All **25 patients**, five rotated question topics and both encoders were tested
+through the live HTTP API: **50/50 completed**, with zero patient/source/model/
+criterion/evidence identity errors. The first attempt completed 49/50: one model
+called missing evidence NOT_MET without citations. The API correctly abstained
+and reported PARTIAL. Passing the prior invalid judgment and its exact validation
+error into the existing single retry fixed that case; the call limit and evidence
+checks are unchanged. Persistent malformed judgments still produce explicit errors.
+
+The initial HTTP batch made 159 generation requests; median/max latency was
+7.406/21.797 seconds. The final batch reused model caches and made 12 generation
+requests (181 provider cache hits, including query embeddings). Its 0.272/5.231
+second median/max is a warm-cache observation, **not a speed improvement estimate**.
+
+The remaining 14 reference-answerable UNKNOWN cases are retained explicitly:
+
+| Required clarification or evidence | Criteria |
+| --- | ---: |
+| Pregnancy/lactation conclusions based only on recorded male demographics | 4 |
+| CKD stage, albuminuria definition or intended-use population rules | 3 |
+| Meaning of currently prescribed therapy versus actual use | 1 |
+| Definition of uncontrolled hypertension | 1 |
+| Smoking absence after the date of the recorded assessment | 1 |
+| Whether BP `>160/90` means either or both components | 1 |
+| Missing units and ambiguous `HbA1>10` wording | 1 |
+| Whether drug misuse establishes illicit drug use | 1 |
+| Whether an education certificate establishes literacy | 1 |
+
+These require clearer source criteria, patient evidence or an approved operational
+definition. They are not silently relabeled or forced into definite judgments.
+The individual criteria and reasons are included in
+[followup_results.json](followup_results.json).
+
+[Follow-up protocol](followup_protocol.md) and [runner](followup.py) describe the
+fixed acceptance checks. [followup_evidence.zip](followup_evidence.zip) includes
+initial/final predictions, HTTP responses, hashes, metrics and source versions;
+it excludes model caches and debug logs. Initial source: `0c153c2`; final inference
+source: `f841e82`. The original evidence below remains unchanged.
+
+To repeat the follow-up with prepared live indexes and a running live API:
+
+```bash
+for stage in freeze retrieval eligibility http score; do
+  docker compose run --rm --no-deps -T \
+    -v "$PWD/evaluation:/app/evaluation:ro" rag-api \
+    python -m evaluation.ms4.followup "$stage" \
+    --output artifacts/ms4/followup-new
+done
+```
+
+Choose a new output directory. Eligibility uses separate generation-cache directories
+for each repetition; resuming an interrupted run retains that repetition's cache.
+HTTP tests use the running app's cache and report its usage. Online stages incur
+model usage. Extract the evidence archive and run only `score` on its `final/`
+directory at the recorded source revision to re-score without model calls. Move
+the extracted `metrics.json` aside first; the evaluator never overwrites results.
+
+## First comparison: changes
 
 - Search the requested topic instead of appending a long patient history. Patient
   facts remain available for criterion assessment. BM25, embeddings, Chroma

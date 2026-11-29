@@ -1,0 +1,386 @@
+{
+  "baseline": {
+    "1": {
+      "n": 115,
+      "accuracy": 0.82609,
+      "correct": 95,
+      "macro_f1": 0.66409,
+      "macro_f1_classes_with_gold_support": [
+        "MET",
+        "NOT_MET",
+        "UNKNOWN"
+      ],
+      "per_class": {
+        "MET": {
+          "support": 16,
+          "predicted": 9,
+          "tp": 9,
+          "precision": 1.0,
+          "recall": 0.5625,
+          "f1": 0.72
+        },
+        "NOT_MET": {
+          "support": 17,
+          "predicted": 4,
+          "tp": 4,
+          "precision": 1.0,
+          "recall": 0.23529,
+          "f1": 0.38095
+        },
+        "UNKNOWN": {
+          "support": 82,
+          "predicted": 102,
+          "tp": 82,
+          "precision": 0.80392,
+          "recall": 1.0,
+          "f1": 0.8913
+        }
+      },
+      "confusion_gold_rows_pred_columns": {
+        "MET": {
+          "MET": 9,
+          "NOT_MET": 0,
+          "UNKNOWN": 7
+        },
+        "NOT_MET": {
+          "MET": 0,
+          "NOT_MET": 4,
+          "UNKNOWN": 13
+        },
+        "UNKNOWN": {
+          "MET": 0,
+          "NOT_MET": 0,
+          "UNKNOWN": 82
+        }
+      },
+      "accuracy_counting_failures_wrong": 0.8260869565217391,
+      "unnecessary_unknown": 20,
+      "correct_definite": 13,
+      "wrong_definite": 0,
+      "unsupported_definite": 0,
+      "inference_errors": 0
+    },
+    "2": {
+      "n": 115,
+      "accuracy": 0.82609,
+      "correct": 95,
+      "macro_f1": 0.66409,
+      "macro_f1_classes_with_gold_support": [
+        "MET",
+        "NOT_MET",
+        "UNKNOWN"
+      ],
+      "per_class": {
+        "MET": {
+          "support": 16,
+          "predicted": 9,
+          "tp": 9,
+          "precision": 1.0,
+          "recall": 0.5625,
+          "f1": 0.72
+        },
+        "NOT_MET": {
+          "support": 17,
+          "predicted": 4,
+          "tp": 4,
+          "precision": 1.0,
+          "recall": 0.23529,
+          "f1": 0.38095
+        },
+        "UNKNOWN": {
+          "support": 82,
+          "predicted": 102,
+          "tp": 82,
+          "precision": 0.80392,
+          "recall": 1.0,
+          "f1": 0.8913
+        }
+      },
+      "confusion_gold_rows_pred_columns": {
+        "MET": {
+          "MET": 9,
+          "NOT_MET": 0,
+          "UNKNOWN": 7
+        },
+        "NOT_MET": {
+          "MET": 0,
+          "NOT_MET": 4,
+          "UNKNOWN": 13
+        },
+        "UNKNOWN": {
+          "MET": 0,
+          "NOT_MET": 0,
+          "UNKNOWN": 82
+        }
+      },
+      "accuracy_counting_failures_wrong": 0.8260869565217391,
+      "unnecessary_unknown": 20,
+      "correct_definite": 13,
+      "wrong_definite": 0,
+      "unsupported_definite": 0,
+      "inference_errors": 0
+    }
+  },
+  "candidate": {
+    "1": {
+      "n": 115,
+      "accuracy": 0.87826,
+      "correct": 101,
+      "macro_f1": 0.7943,
+      "macro_f1_classes_with_gold_support": [
+        "MET",
+        "NOT_MET",
+        "UNKNOWN"
+      ],
+      "per_class": {
+        "MET": {
+          "support": 16,
+          "predicted": 10,
+          "tp": 10,
+          "precision": 1.0,
+          "recall": 0.625,
+          "f1": 0.76923
+        },
+        "NOT_MET": {
+          "support": 17,
+          "predicted": 9,
+          "tp": 9,
+          "precision": 1.0,
+          "recall": 0.52941,
+          "f1": 0.69231
+        },
+        "UNKNOWN": {
+          "support": 82,
+          "predicted": 96,
+          "tp": 82,
+          "precision": 0.85417,
+          "recall": 1.0,
+          "f1": 0.92135
+        }
+      },
+      "confusion_gold_rows_pred_columns": {
+        "MET": {
+          "MET": 10,
+          "NOT_MET": 0,
+          "UNKNOWN": 6
+        },
+        "NOT_MET": {
+          "MET": 0,
+          "NOT_MET": 9,
+          "UNKNOWN": 8
+        },
+        "UNKNOWN": {
+          "MET": 0,
+          "NOT_MET": 0,
+          "UNKNOWN": 82
+        }
+      },
+      "accuracy_counting_failures_wrong": 0.8782608695652174,
+      "unnecessary_unknown": 14,
+      "correct_definite": 19,
+      "wrong_definite": 0,
+      "unsupported_definite": 0,
+      "inference_errors": 0
+    },
+    "2": {
+      "n": 115,
+      "accuracy": 0.87826,
+      "correct": 101,
+      "macro_f1": 0.7943,
+      "macro_f1_classes_with_gold_support": [
+        "MET",
+        "NOT_MET",
+        "UNKNOWN"
+      ],
+      "per_class": {
+        "MET": {
+          "support": 16,
+          "predicted": 10,
+          "tp": 10,
+          "precision": 1.0,
+          "recall": 0.625,
+          "f1": 0.76923
+        },
+        "NOT_MET": {
+          "support": 17,
+          "predicted": 9,
+          "tp": 9,
+          "precision": 1.0,
+          "recall": 0.52941,
+          "f1": 0.69231
+        },
+        "UNKNOWN": {
+          "support": 82,
+          "predicted": 96,
+          "tp": 82,
+          "precision": 0.85417,
+          "recall": 1.0,
+          "f1": 0.92135
+        }
+      },
+      "confusion_gold_rows_pred_columns": {
+        "MET": {
+          "MET": 10,
+          "NOT_MET": 0,
+          "UNKNOWN": 6
+        },
+        "NOT_MET": {
+          "MET": 0,
+          "NOT_MET": 9,
+          "UNKNOWN": 8
+        },
+        "UNKNOWN": {
+          "MET": 0,
+          "NOT_MET": 0,
+          "UNKNOWN": 82
+        }
+      },
+      "accuracy_counting_failures_wrong": 0.8782608695652174,
+      "unnecessary_unknown": 14,
+      "correct_definite": 19,
+      "wrong_definite": 0,
+      "unsupported_definite": 0,
+      "inference_errors": 0
+    }
+  },
+  "label_sha256": {
+    "E01": "d3d092ef23c2ce82f672dbb7757798f3ca099e05735a606c5779c3c9558912bf",
+    "E02": "6fceaf1fd5bafc565f1cd5ea020388587de42accae5458b5a78b6475e43e00ee",
+    "E03": "b4b04e4be52116bb181e05d2b0ed3660b3e2f902bd1a5a3e2ce80c37cfa96008",
+    "E04": "bd66010d848d2d5b26c30a76b02884c97beaf122ac0048c77479c043f99e4904",
+    "E05": "ef409e103ca166511fa6b6dc616fda64e9cb92ecc26f3dd4b662d0676dc355c6",
+    "E06": "f28419d2a8aab56f54de2e8e986d4942cb41abdedfb41a25e2cf4e350a033f7f",
+    "E07": "04bcb3850547b7365ca8dd59a13567aaca5d24ee33b165d4ff0b4f7ac8969893",
+    "E08": "8a0322abed547ece1ce9a99e9346d24e6834e6f6ef7a530e0342fefa6c6740b8"
+  },
+  "remaining_unknown": [
+    {
+      "case_id": "E01",
+      "criterion_id": "NCT03264352_inc_004",
+      "text": "diagnosed of type 2 diabetes mellitus (T2DM), currently on diabetic therapy;",
+      "reason": "While the patient has a diagnosis of diabetes (F1) and diabetic renal disease (F3), there is no evidence provided confirming the diagnosis is specifically type 2 diabetes mellitus, nor is there evidence of current diabetic therapy.",
+      "reference_reason": "The patient has a documented type 2 diabetes-associated neuropathy diagnosis and an active insulin MedicationRequest dated 2021-08-13. Under the proposed operational definition, 'currently on diabetic therapy' refers to a documented active treatment regimen, not proven dose administration or adherence."
+    },
+    {
+      "case_id": "E02",
+      "criterion_id": "NCT05028140_exc_004",
+      "text": "Pregnancy or risk of pregnacy and lactating participants;",
+      "reason": "The supplied evidence does not verify the complete criterion: UNSUPPORTED_COMPOSITE_OR_SUBJECTIVE_EXPRESSION.",
+      "reference_reason": "In this synthetic retrospective screening benchmark, the recorded 62-year-old male demographics are treated as not triggering the trial’s pregnancy/lactation-only exclusion; no additional reproductive-planning clause is present."
+    },
+    {
+      "case_id": "E03",
+      "criterion_id": "NCT01945840_exc_003",
+      "text": "Pregnancy or breastfeeding.",
+      "reason": "The supplied evidence does not verify the complete criterion: UNSUPPORTED_COMPOSITE_OR_SUBJECTIVE_EXPRESSION.",
+      "reference_reason": "Under the agreed synthetic-cohort demographic convention, the male patient does not meet the pregnancy or breastfeeding exclusion."
+    },
+    {
+      "case_id": "E03",
+      "criterion_id": "NCT01945840_exc_009",
+      "text": "Uncontrolled hypertension.",
+      "reason": "The patient has a diagnosis of hypertension (F1), but there is no evidence provided regarding whether the hypertension is currently controlled or uncontrolled as of the reference date.",
+      "reference_reason": "Confirmed hypertension, repeated elevated BP including 194/100 and 145/101, and active antihypertensive prescriptions support uncontrolled hypertension."
+    },
+    {
+      "case_id": "E04",
+      "criterion_id": "NCT04802395_inc_001",
+      "text": "Individuals with Type 2 diabetes and concurrent chronic (diabetic) kidney disease (G3a-G3b or G1-G2, A2-A3) per KDIGO CKD staging.",
+      "reason": "The supplied evidence does not verify the complete criterion: UNSUPPORTED_COMPOSITE_OR_SUBJECTIVE_EXPRESSION.",
+      "reference_reason": "Type 2 diabetes and diabetic kidney disease are documented. However, the latest eGFR of 64.8 mL/min/1.73m2 and urine albumin-creatinine ratio of 16.96 mg/g correspond to G2/A1, outside the required KDIGO G3a-G3b or G1-G2/A2-A3 combinations."
+    },
+    {
+      "case_id": "E04",
+      "criterion_id": "NCT04802395_exc_001",
+      "text": "Patents without the appropriate characteristics as identified in the KidneyIntelX intended use population.",
+      "reason": "The criteria refers to the 'KidneyIntelX intended use population', which is not defined in the provided trial text or patient evidence.",
+      "reference_reason": "Under the trial's stated KidneyIntelX intended-use population criteria, the patient falls outside the required kidney-function and albuminuria combinations. The latest results are G2/A1."
+    },
+    {
+      "case_id": "E04",
+      "criterion_id": "NCT04802395_exc_002",
+      "text": "Patients with eGFR \\<30 or ≥ 60 ml/min/1.73m2 without albuminuria.",
+      "reason": "The patient's most recent eGFR is 64.8 mL/min/1.73m2 (F1). While this is >= 60, the criterion requires checking for the presence of albuminuria to determine if this is an exclusion. There is no evidence of albuminuria testing in the provided records.",
+      "reference_reason": "The latest eGFR is 64.8 mL/min/1.73m2 (at least 60), while the urine albumin-creatinine ratio is 16.96 mg/g (A1, below the albuminuria threshold). This satisfies the exclusion of eGFR at least 60 without albuminuria."
+    },
+    {
+      "case_id": "E04",
+      "criterion_id": "NCT04802395_exc_004",
+      "text": "Patients who are pregnant at the time of enrollment.",
+      "reason": "The supplied evidence does not verify the complete criterion: EXPLICIT_NEGATIVE_SCOPE_NOT_VERIFIED.",
+      "reference_reason": "The patient is recorded as male, age 52. Under the previously agreed synthetic-cohort demographic convention, this pregnancy-only exclusion is treated as not met."
+    },
+    {
+      "case_id": "E06",
+      "criterion_id": "NCT03883412_exc_002",
+      "text": "Smoking presently or in the past 6 months",
+      "reason": "The supplied evidence does not verify the complete criterion: UNSUPPORTED_NUMERIC_TEMPORAL_OR_SEVERITY_EXPRESSION.",
+      "reference_reason": "The latest tobacco assessment explicitly reports Never smoker, inconsistent with current smoking or smoking within the preceding six months."
+    },
+    {
+      "case_id": "E06",
+      "criterion_id": "NCT03883412_exc_003",
+      "text": "BP \\>160/90",
+      "reason": "The supplied evidence does not verify the complete criterion: UNSUPPORTED_NUMERIC_TEMPORAL_OR_SEVERITY_EXPRESSION.",
+      "reference_reason": "The latest blood pressure was 152/114 mmHg on 2021-06-21. Diastolic pressure exceeds 90 mmHg and therefore triggers the >160/90 exclusion under the agreed either-component interpretation."
+    },
+    {
+      "case_id": "E06",
+      "criterion_id": "NCT03883412_exc_009",
+      "text": "Pregnant or breastfeeding.",
+      "reason": "The supplied evidence does not verify the complete criterion: UNSUPPORTED_COMPOSITE_OR_SUBJECTIVE_EXPRESSION.",
+      "reference_reason": "The patient is recorded as male. Under the previously agreed synthetic-cohort convention, this pregnancy-or-breastfeeding exclusion is treated as not met."
+    },
+    {
+      "case_id": "E07",
+      "criterion_id": "NCT04687215_exc_003",
+      "text": "Patients with HbA1\\>10",
+      "reason": "The supplied evidence does not verify the complete criterion: UNSUPPORTED_NUMERIC_TEMPORAL_OR_SEVERITY_EXPRESSION.",
+      "reference_reason": "The latest documented HbA1c was 6.6% on 2019-10-18, below the protocol exclusion threshold of 10%."
+    },
+    {
+      "case_id": "E07",
+      "criterion_id": "NCT04687215_exc_005",
+      "text": "Illicit Drug Usage",
+      "reason": "The patient has a historical record of 'Misuses drugs (finding)' (F1) from 2016, but there is no current information regarding illicit drug usage status at the reference date of 2021-11-30.",
+      "reference_reason": "A confirmed drug-misuse finding began in 2016 and remains recorded as active, supported by a DAST-10 score of 7. Under the agreed broad interpretation of illicit drug usage as nonmedical drug misuse, the exclusion criterion is met."
+    },
+    {
+      "case_id": "E08",
+      "criterion_id": "NCT04783441_exc_006",
+      "text": "Illiterate",
+      "reason": "The supplied evidence does not verify the complete criterion: EXPLICIT_NEGATIVE_SCOPE_NOT_VERIFIED.",
+      "reference_reason": "The patient has a confirmed record of receiving a high school equivalency certificate, providing affirmative evidence inconsistent with illiteracy."
+    }
+  ],
+  "context": {
+    "before": {
+      "criteria": 33,
+      "mean_support_fact_recall": 0.7363636363636363
+    },
+    "after": {
+      "criteria": 33,
+      "mean_support_fact_recall": 0.8878787878787879
+    }
+  },
+  "retrieval_unchanged": true,
+  "http": {
+    "requests": 50,
+    "patients": 25,
+    "question_topics": 5,
+    "http_success": 50,
+    "complete": 50,
+    "identity_errors": 0,
+    "median_seconds": 0.272,
+    "max_seconds": 5.231,
+    "provider_metrics": {
+      "generation_requests": 12,
+      "cache_hits": 181
+    }
+  },
+  "fresh_eligibility_calls": {
+    "generation_requests": 44,
+    "cache_hits": 0
+  },
+  "accepted": true
+}
