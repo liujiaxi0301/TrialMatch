@@ -134,13 +134,12 @@ def load_selection(settings) -> dict | None:
         raise _invalid(path, "unsupported schema_version")
     if record.get("retrieval_model") != "finetuned":
         raise _invalid(path, "retrieval_model is not finetuned")
-    if not isinstance(record.get("active"), str) or record["active"] not in ENCODERS:
+    active, previous = record.get("active"), record.get("previous")
+    if not isinstance(active, str) or active not in ENCODERS:
         raise _invalid(path, "active is not in the encoder catalog")
-    if record.get("previous") is not None and (
-        not isinstance(record["previous"], str) or record["previous"] not in ENCODERS
-    ):
+    if previous is not None and (not isinstance(previous, str) or previous not in ENCODERS):
         raise _invalid(path, "previous is not in the encoder catalog")
-    if record.get("previous") == record["active"]:
+    if previous == active:
         raise _invalid(path, "previous equals active")
     for key in ("index_version", "previous_index_version"):
         value = record.get(key)

@@ -100,3 +100,7 @@ Switching assumes one operator at a time. The selection is local state, not a
 central control service. The existing Cloud Run startup restores the default index;
 its local selection file is ephemeral. Persisting cloud selection and permitting
 snapshot creation for additional checkpoints are outside the local MS4 scope.
+
+The [API contract](API_CONTRACT.md) describes per-request encoder selection,
+readiness cache invalidation and index failure responses. C’s dependency and
+selection lifecycle tests are included automatically by `make coverage`.

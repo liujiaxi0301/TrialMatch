@@ -44,7 +44,9 @@ The API's `/health` checks mode and input data; `/ready` checks configured data/
 readiness. Neither proves that a cloud model call will succeed. Offline screening
 uses BM25 and rules, while `make live` retains Gemini and trained-encoder retrieval.
 Follow the root README's credential setup for that mode. Offline CI does not test
-paid model calls or measure model quality.
+paid model calls or measure model quality. The default refined screening policy
+is compared against `TRIALMATCH_SCREENING_POLICY=legacy` in the
+[quality report](../../evaluation/ms4/README.md).
 
 The DVC snapshot recovery test lives in `cloud/tests/test_dvc_snapshot.py` and runs
 in the pipeline job's locked environment, which includes DVC and Git. It restores

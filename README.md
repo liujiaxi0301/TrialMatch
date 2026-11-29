@@ -2,6 +2,8 @@
 
 Team: **Orange Chicken**.
 
+[API contract](docs/ms4/API_CONTRACT.md) · [Quality comparison](evaluation/ms4/README.md)
+
 TrialMatch uses synthetic patient records to find type 2 diabetes trials and review
 eligibility criteria. Responses include source evidence, screening barriers and missing
 information. This is a research demo, not a clinical eligibility decision.
@@ -16,6 +18,7 @@ information. This is a research demo, not a clinical eligibility decision.
 - GitHub Actions repeats the checks, builds images and tests the real browser-to-API flow.
 - Backend coverage must reach 50%; test failures also fail CI. Reports are saved as CI artifacts.
 - A container recreation test verifies Chroma persistence.
+- Question-focused retrieval, stricter complete numeric rules and isolated judgment retries, with before/after quality evaluation.
 
 See [local setup and CI](docs/ms4/INFRASTRUCTURE.md),
 [application design](docs/ms4/APPLICATION_DESIGN.md) and
@@ -41,7 +44,8 @@ training/evaluation. Each Python service has its own Dockerfile and locked depen
 | `services/rag_workflow/` | Retrieval, criterion assessment and evidence validation. |
 | `services/frontend/` | Static web page, browser tests and the application API adapter. |
 | `cloud/`, `docker/` | Training, Vertex pipeline, containers and deployment. |
-| `evaluation/ms3/` | Separate retrieval and eligibility benchmarks. |
+| `evaluation/ms3/` | Frozen retrieval and eligibility benchmarks. |
+| `evaluation/ms4/` | Paired quality comparison, protocol and reproducible evidence. |
 
 ## Quick Start
 

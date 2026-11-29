@@ -12,6 +12,7 @@ from .index import VectorIndex
 from .judge import explain_trial, judge_batch
 from .providers import GeminiProvider, ProviderError
 from .retrieve import ContextSelector, Retriever, fact_summary
+from .refinements import QuestionRetriever, refined_evidence_rule
 from .rules import unknown
 from .schemas import (
     Coverage,
@@ -77,8 +78,16 @@ class ScreeningWorkflow:
         self.store = DataStore(self.settings)
         self.manifest = self.store.manifest()
 
-    def screen(self, request: ScreenRequest) -> ScreenResponse:
-        settings = self.settings.for_retrieval(request.retrieval_model)
+    def screen(
+        self, request: ScreenRequest, *, resolved_settings: Settings | None = None
+    ) -> ScreenResponse:
+        # The HTTP adapter shares this immutable selection with its completion log.
+        # Direct workflow callers still resolve the current encoder for each call.
+        settings = (
+            resolved_settings
+            if resolved_settings is not None
+            else self.settings.for_retrieval(request.retrieval_model)
+        )
         if settings.mode == "offline" and request.retrieval_model is not None:
             raise ValueError("Retrieval model selection requires live mode")
         settings.validate()
@@ -113,8 +122,21 @@ class ScreeningWorkflow:
             if settings.mode == "live":
                 provider = GeminiProvider(settings)
                 embedding = create_embedding_provider(settings, gemini=provider)
-                vector_index = VectorIndex(settings, self.store, self.manifest, embedding)
-            hits = Retriever(self.store, self.manifest, vector_index).retrieve(
+                try:
+                    vector_index = VectorIndex(settings, self.store, self.manifest, embedding)
+                except (ProviderError, TimeoutError):
+                    raise
+                except Exception as exc:
+                    raise ProviderError(
+                        "INDEX_UNAVAILABLE", "Retrieval index unavailable or invalid."
+                    ) from exc
+            retriever_type = (
+                QuestionRetriever if settings.screening_policy == "refined" else Retriever
+            )
+            rule_checker = (
+                refined_evidence_rule if settings.screening_policy == "refined" else evidence_rule
+            )
+            hits = retriever_type(self.store, self.manifest, vector_index).retrieve(
                 patient, request.question, request.top_k
             )
             selector = ContextSelector(patient, settings.max_facts_per_criterion)
@@ -142,7 +164,7 @@ class ScreeningWorkflow:
                             )
                         )
                         continue
-                    rule = evidence_rule(criterion, patient)
+                    rule = rule_checker(criterion, patient)
                     if rule is not None:
                         assessments.append(rule)
                         continue
@@ -176,7 +198,14 @@ class ScreeningWorkflow:
                         )
                         continue
                     assessments.extend(
-                        judge_batch(provider, patient, request.question, trial, batch)
+                        judge_batch(
+                            provider,
+                            patient,
+                            request.question,
+                            trial,
+                            batch,
+                            isolate_invalid=settings.screening_policy == "refined",
+                        )
                     )
                     batches_left -= 1
                 by_id = {a.criterion_id: a for a in assessments}
@@ -290,6 +319,7 @@ class ScreeningWorkflow:
             errors=errors,
             provenance={
                 "engine_version": "0.1.0",
+                "screening_policy": settings.screening_policy,
                 "created_at": datetime.now(UTC).isoformat(),
                 "source_sha256": self.store.hashes,
                 "patient_input": "inline" if request.patient else "cohort",

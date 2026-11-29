@@ -40,6 +40,9 @@ class Settings:
         )
     )
     mode: str = field(default_factory=lambda: os.environ.get("TRIALMATCH_MODE", "offline"))
+    screening_policy: str = field(
+        default_factory=lambda: os.environ.get("TRIALMATCH_SCREENING_POLICY", "refined")
+    )
     project: str = field(default_factory=lambda: os.environ.get("GCP_PROJECT", ""))
     location: str = field(default_factory=lambda: os.environ.get("GCP_LOCATION", "global"))
     embedding_model: str = field(
@@ -99,6 +102,8 @@ class Settings:
         raise ValueError("Unknown retrieval model")
 
     def validate(self) -> None:
+        if self.screening_policy not in {"legacy", "refined"}:
+            raise ValueError("TRIALMATCH_SCREENING_POLICY must be legacy or refined")
         if self.mode not in {"offline", "live"}:
             raise ValueError("TRIALMATCH_MODE must be offline or live")
         if not 1 <= self.dimension <= 3072:

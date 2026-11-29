@@ -37,23 +37,27 @@ facts for unresolved criteria, calls the configured model and validates its evid
 Invalid support can downgrade a definite answer to UNKNOWN. Predictions are saved
 before gold labels are loaded; the evaluator never changes reference labels.
 
-Run from the repository root with the locked root uv environment and matching
-processed inputs. Re-score the saved baseline without a model call:
+Run from the repository root with the locked workflow environment and matching
+processed inputs. The saved baseline requires its original source revision;
+current code intentionally rejects its old provenance. On that original revision,
+re-score without a model call:
 
 ```bash
-uv run --locked python evaluation/ms3/eligibility/run_eligibility.py score \
+uv run --project docker/workflow --locked python evaluation/ms3/eligibility/run_eligibility.py score \
   --predictions evaluation/ms3/eligibility/results/all_developer_baseline_predictions.jsonl
 ```
 
 Scoring checks source/code/protocol hashes, case alignment, prediction integrity
 and evidence IDs. It refreshes metrics JSON and disagreements CSV, not predictions
 or labels. A historical artifact with different code hashes requires its original
-revision; do not bypass that check.
+revision; do not bypass that check. Offline scorer tests copy historical predictions
+to temporary fixtures and attach current code hashes only to that copy. These test
+fixtures verify scoring and integrity checks, not reproduction of model inference.
 
 For new inference, choose a new tag to keep the baseline intact:
 
 ```bash
-uv run --locked python evaluation/ms3/eligibility/run_eligibility.py run \
+uv run --project docker/workflow --locked python evaluation/ms3/eligibility/run_eligibility.py run \
   --split all --provider offline --tag offline_check
 ```
 

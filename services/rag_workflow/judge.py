@@ -95,7 +95,9 @@ def validate_judgments(response: LLMJudgments, items: list[dict]) -> list[Criter
     return output
 
 
-def judge_batch(provider, patient: dict, question: str, trial: dict, items: list[dict]):
+def judge_batch(
+    provider, patient: dict, question: str, trial: dict, items: list[dict], *, isolate_invalid=False
+):
     # Use short per-criterion evidence aliases in model prompts, then map to ORIGINAL fact IDs.
     # This avoids long file-based IDs being shortened or fabricated by the LLM.
     wire_items, aliases = [], {}
@@ -126,6 +128,7 @@ def judge_batch(provider, patient: dict, question: str, trial: dict, items: list
         "items": wire_items,
     }
     last_error = "INVALID_LLM_OUTPUT"
+    completed = {}
     for attempt in range(2):
         try:
             prompt = (
@@ -135,6 +138,42 @@ def judge_batch(provider, patient: dict, question: str, trial: dict, items: list
                 + "."
             )
             response = provider.generate(prompt, payload, LLMJudgments)
+            if isolate_invalid:
+                requested = {item["criterion"]["criterion_id"] for item in payload["items"]}
+                received = [row.criterion_id for row in response.assessments]
+                if len(received) != len(set(received)) or set(received) != requested:
+                    raise ValueError("Every requested criterion must appear exactly once")
+                by_id = {item["criterion"]["criterion_id"]: item for item in items}
+                for row in response.assessments:
+                    item = by_id[row.criterion_id]
+                    try:
+                        mapping = aliases[row.criterion_id]
+                        if not set(row.evidence_fact_ids) <= set(mapping):
+                            raise ValueError("Only supplied evidence aliases are permitted")
+                        mapped = row.model_copy(
+                            update={
+                                "evidence_fact_ids": [mapping[key] for key in row.evidence_fact_ids]
+                            }
+                        )
+                        checked = validate_judgments(LLMJudgments(assessments=[mapped]), [item])[0]
+                        completed[row.criterion_id] = evidence_guard(
+                            checked, item["patient_evidence"], patient["reference_date"]
+                        )
+                    except (ValueError, TypeError, KeyError):
+                        continue
+                if len(completed) == len(items):
+                    return [completed[item["criterion"]["criterion_id"]] for item in items]
+                payload["items"] = [
+                    item
+                    for item in wire_items
+                    if item["criterion"]["criterion_id"] not in completed
+                ]
+                payload["repair_instruction"] = (
+                    "Retry only these invalid judgments. Use only each criterion's evidence aliases. "
+                    "If supporting evidence is unavailable, return UNKNOWN with missing_information, "
+                    "not a definite answer without evidence."
+                )
+                continue
             for row in response.assessments:
                 mapping = aliases.get(row.criterion_id, {})
                 if not set(row.evidence_fact_ids) <= set(mapping):
@@ -158,7 +197,8 @@ def judge_batch(provider, patient: dict, question: str, trial: dict, items: list
             if attempt == 1:
                 break
     return [
-        unknown(
+        completed.get(item["criterion"]["criterion_id"])
+        or unknown(
             item["criterion"],
             "Model assessment unavailable or invalid; human review required.",
             last_error,

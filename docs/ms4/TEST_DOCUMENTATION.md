@@ -2,7 +2,7 @@
 
 **Team:** Orange Chicken  
 **Milestone:** MS4  
-**Integration verified:** November 27, 2026. Local results and remote CI evidence are listed below.
+**Integration verified:** November 29, 2026. Current changes are verified locally; the published remote CI run predates the final backend/quality integration.
 
 ## 1. Testing approach
 
@@ -56,11 +56,11 @@ the pipeline and CPU retrieval suites from GitHub Actions.
 
 | Check | Local result |
 | --- | --- |
-| Backend / frontend Python tests | 116 + 4 passed; 0 failures, 0 skipped |
-| Combined Python statement coverage | **86.88%** (1762 / 2028); threshold 50% |
+| Backend / frontend Python tests | 175 + 4 passed; 0 failures, 0 skipped |
+| Combined Python statement coverage | **89.21%** (1901 / 2131); threshold 50% |
 | Browser E2E through Nginx and FastAPI | **13 passed** |
 | Chroma persistence and HTTP index switching | Passed; failed switches preserved the active index and rollback made no encoder calls |
-| Pipeline, frozen evaluation and patient-processing suites | 150 passed |
+| Pipeline, frozen evaluation and patient-processing suites | 151 passed |
 | CPU retrieval/checkpoint and retrieval utility suites | 17 passed |
 | Build, lint, format and dependency-lock checks | Passed |
 
@@ -76,49 +76,38 @@ and select the run matching the commit being reviewed. The `application`, `pipel
 and `retrieval-runtime` jobs must all pass. Patient-processing and retrieval-metric
 tests have separate steps with counts in the logs. CI does not redeploy the cloud app.
 
-### Local live demo
+### Local live demo and quality checks
 
-Verified on **November 27, 2026, 22:40–22:41 ET**, after `make live` restored the
-Gemini snapshot and prepared the trained encoder's separate index. Chromium called
-the actual Nginx frontend and FastAPI backend; no responses were mocked.
+On **November 29, 2026**, Chromium exercised all eight benchmark questions for
+seven patients through both retrieval choices: **16/16 browser requests completed**.
+The path was Chromium → Nginx → FastAPI → Chroma/model adapters. Screenshots and
+exported JSON agree on patient, selected encoder, trial and source run. No browser
+JavaScript errors occurred. These browser requests reused model responses cached
+by the preceding live integration batch; they did not make new generation calls.
+Two additional browser requests used new question wording and made three fresh
+generation calls each, with zero cache hits. Both returned `OK`; browser latency
+was 8.126 seconds for Gemini retrieval and 16.808 seconds for the trained encoder.
 
-Both checks selected synthetic patient `060e72d3-912e-55cd-0c92-5faa6cb7a6db`
-and requested one trial. The browser displayed candidate criteria and patient
-evidence, exported the response, and added/exported/restored a human review without
-JavaScript errors.
+The separate quality comparison makes two fresh Vertex inference repetitions per
+policy on 115 fixed criteria. It measures retrieval relevance, unnecessary UNKNOWN,
+wrong definite judgments and inference failures, independently of software coverage.
+See the [before/after report and evidence](../../evaluation/ms4/README.md).
 
-| Observed value | Gemini retrieval | Fine-tuned BioClinical retrieval |
-| --- | --- | --- |
-| HTTP / response status | 200 / `OK` | 200 / `OK` |
-| Run ID | `e16f55f53bc643ea9c49812bcace9802` | `7b10869ca962401fba8db1c6f55ca1e4` |
-| Encoder | `gemini-embedding-001` | `BioClinical-ModernBERT-base`, evaluated November 10 checkpoint |
-| Fresh embedding calls | 1 Vertex request | 1 local CPU request |
-| Fresh Gemini assessment calls | 5 | 6 |
-| Cached assessment calls | 0 | 0 |
-| Reported latency | 16.695 s | 17.202 s |
-| Returned trial | `NCT04501406` | `NCT04501406` |
-| Criterion outcomes | 1 known, 22 `UNKNOWN` | 1 known, 22 `UNKNOWN` |
-
-The Gemini question was “Find type 2 diabetes trials with HbA1c and age eligibility
-criteria for this patient.” The trained-model question was “For this patient, find
-type 2 diabetes trials and explain which age or HbA1c criteria need review.” Different
-questions avoided cached judgments; these timings are functional observations,
-not a controlled comparison of model speed or accuracy. Both choices still use
-`gemini-3.1-flash-lite` for model-based assessment. The trained response reports
-checkpoint SHA-256 `7dcec7d9c8ca3697ee60091346723130ebb37263254e81a69a0aff038dbc931c`.
+C's 30 integration tests now run in the existing coverage job. They cover dependency
+errors, model selection and encoder switch/rollback during requests. New synthetic
+regressions additionally cover strict age/lab wording and preserving valid sibling
+judgments when one model output is invalid.
 
 ![Local live screening with Gemini retrieval](images/ms4-live-gemini.png)
 
-*Gemini retrieval: the live browser displays the actual screening response.*
-
 ![Local live screening with the trained BioClinical encoder](images/ms4-live-finetuned.png)
 
-*Trained retrieval: the selected model and returned model identity agree.*
-
-The screenshots preserve the actual “More information needed” outcome. Successful
-integration does not resolve missing patient evidence: 22 of 23 criteria remained
-`UNKNOWN` in each response. Raw local responses and verification output remain in
-ignored `artifacts/ms4/live/`; the repository keeps these selected demo screenshots.
+The screenshots show these two fresh questions for patient `56cfe6a5…`.
+Gemini retrieves `NCT04432025` (2 known, 8 UNKNOWN); the trained encoder retrieves
+`NCT03821636` (2 known, 9 UNKNOWN, including one screening barrier). The questions
+differ, so these screenshots demonstrate operation, not a controlled model comparison.
+Browser verification is included in the quality evidence archive; local debug
+output remains ignored.
 
 ### CI verification path
 
@@ -168,7 +157,7 @@ A manual smoke check follows the same user journey: select a synthetic patient, 
 The CI workflow covers the application Python suites, 13 browser tests, Chroma persistence/switching, patient processing, pipeline/evaluation suites, retrieval runtime and retrieval metrics. Browser success and human-review cases call the actual local API. Failure cases deliberately intercept `/screen`; they verify UI behavior rather than an actual provider outage.
 
 - Automated browser tests exercise the **offline** application; they do not prove Gemini/Vertex permissions, live model responses or cloud deployment availability.
-- The separate live demo above verifies both local model choices with one patient and one candidate each. It is not an exhaustive model-quality or cloud-availability test.
+- The broader live checks cover seven synthetic patients and both retrieval choices; the two fresh browser requests cover one patient and one candidate each. Neither is an exhaustive model-quality or cloud-availability test.
 - The provenance test checks three synthetic patients and two returned trials per patient; the corruption test checks four defined mutations. Neither is exhaustive fuzzing or clinical validation.
 - The dataset consists of synthetic patients dated **2021-11-30** and trial snapshots dated **2026-10-11**. Screening results require human review and are not current enrollment decisions.
 - `UNKNOWN` means insufficient support, not a negative criterion assessment; match scores are not enrollment probabilities.
