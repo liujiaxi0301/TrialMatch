@@ -122,6 +122,7 @@ async function selectPatient(id) {
   state.selected = id;
   state.patient = null;
   clearResults();
+  $('reconnect').hidden = true;
   setControls();
   $('patientCard').textContent = id ? 'Loading patient record…' : 'No patient matches your search.';
   $('contextPill').textContent = 'No patient selected';
@@ -150,6 +151,7 @@ async function selectPatient(id) {
     if (version === state.selection) {
       $('patientCard').textContent = 'Patient could not be loaded.';
       $('error').textContent = error.message;
+      $('reconnect').hidden = false;
     }
   }
   if (version === state.selection) setControls();
@@ -219,16 +221,6 @@ async function run() {
   const question = $('question').value.trim();
   if (!question) {
     $('error').textContent = 'Enter a screening question.';
-    return;
-  }
-  if (
-    !/trial|diabet|t2d|screen|eligib|criteri|hba1c|glucose|bmi|exclu|missing|evidence|information|age|medication|risk/i.test(
-      question,
-    )
-  ) {
-    clearResults();
-    $('error').textContent =
-      'Please ask about clinical trial screening. This is not a general chat interface.';
     return;
   }
   clearResults();

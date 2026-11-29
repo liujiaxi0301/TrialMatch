@@ -55,6 +55,46 @@ test('empty question is explained before submitting', async ({ page }) => {
   expect(submissions).toBe(0);
 });
 
+test('a relevant question does not require a frontend keyword', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#runBtn')).toBeEnabled();
+  const question = 'Find studies about kidney function.';
+  await page.locator('#question').fill(question);
+  await page.locator('#topK').selectOption('1');
+  const pending = page.waitForResponse(
+    (response) => response.url().endsWith('/screen') && response.request().method() === 'POST',
+    { timeout: 10000 },
+  );
+  await page.locator('#runBtn').click();
+  const response = await pending;
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.question).toBe(question);
+  expect(body.result_status).toBe('OK');
+  expect(body.candidate_trials).toHaveLength(1);
+  await expect(page.locator('#results')).toContainText(body.candidate_trials[0].trial_id);
+  await expect(page.locator('#error')).toBeEmpty();
+});
+
+test('a failed patient read can be retried without reloading the page', async ({ page }) => {
+  let unavailable = true;
+  await page.route('**/patients/*', (route) =>
+    unavailable
+      ? route.fulfill({ status: 503, json: { detail: 'Patient data temporarily unavailable' } })
+      : route.continue(),
+  );
+  await page.goto('/');
+  await expect(page.locator('#patientCard')).toHaveText('Patient could not be loaded.');
+  await expect(page.locator('#runBtn')).toBeDisabled();
+  await expect(page.locator('#reconnect')).toBeVisible();
+  unavailable = false;
+  await page.locator('#reconnect').click();
+  await expect(page.locator('#runBtn')).toBeEnabled();
+  await expect(page.locator('#patientCard')).toContainText('Synthetic patient');
+  await expect(page.locator('#reconnect')).toBeHidden();
+  await expect(page.locator('#error')).toBeEmpty();
+});
+
 test('frontend proxy preserves API validation errors', async ({ request }) => {
   const response = await request.post('/screen', {
     data: { patient_id: 'not-a-patient', question: 'Trial screening', top_k: 99 },

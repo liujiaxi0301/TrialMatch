@@ -44,7 +44,9 @@ a server audit log or an authenticated reviewer record.
 
 An empty candidate list has an explicit message. HTTP failures show an error;
 cancel and the five-minute timeout restore controls. Screening POST requests are
-not automatically retried. These states are covered by the browser tests below.
+not automatically retried. Failed patient reads expose **Retry backend connection**.
+Nonblank questions follow the API contract without a browser keyword filter.
+These states are covered by the browser tests below.
 
 ## Files
 
@@ -80,8 +82,9 @@ Compose supplies `BASE_URL=http://frontend:8080`; the host UI is
 ## Verification
 
 The suite includes actual browser-to-API screening, evidence rendering, review/export,
-trial isolation, patient selection, session reset and narrow-screen tests. Empty
-responses, provider failures, cancellation and timeouts deliberately intercept only
-`/screen` to reproduce those states. HTML-looking review text must render as text.
+trial isolation, patient selection, session reset and narrow-screen tests. A kidney-function
+question verifies that valid wording reaches the API. Controlled failures intercept
+`/screen` or patient reads to verify error feedback and recovery. HTML-looking review
+text must render as text.
 `make e2e` executes the suite through Nginx and the offline backend. Current integrated
 results are in [Test Documentation](TEST_DOCUMENTATION.md).

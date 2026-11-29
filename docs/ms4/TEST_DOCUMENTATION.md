@@ -33,7 +33,7 @@ The matrix maps acceptance conditions to automated checks in the integrated code
 | System — source integrity | Duplicate trial/patient/criterion IDs and orphan criteria are rejected | `test_ms4_system_validation.py` (SV-01) | Passed |
 | System — provenance | Selected patient, trial, criterion and evidence references agree with the source records | `test_ms4_provenance.py` (SV-02) | Passed |
 | System — vector persistence | A Chroma test collection remains queryable after container recreation | `make system-test` | Passed |
-| E2E — browser/API | Chromium screens patients, inspects evidence, edits/exports reviews and handles empty/error/cancel/timeout states | `services/frontend/e2e/` | 13 passed |
+| E2E — browser/API | Chromium screens patients, inspects evidence, edits/exports reviews and handles empty/error/cancel/timeout states | `services/frontend/e2e/` | 15 passed |
 | Pipeline regression | Versioned data, pipeline regressions and frozen evaluations pass offline checks | Same test suites as the Actions `pipeline` job | Passed locally |
 | Retrieval runtime | CPU retrieval and checkpoint interfaces pass without model-service calls | Same suite as the Actions `retrieval-runtime` job | Passed locally |
 
@@ -58,7 +58,7 @@ the pipeline and CPU retrieval suites from GitHub Actions.
 | --- | --- |
 | Backend / frontend Python tests | 205 + 4 passed; 0 failures, 0 skipped |
 | Combined Python statement coverage | **89.73%** (2009 / 2239); threshold 50% |
-| Browser E2E through Nginx and FastAPI | **13 passed** |
+| Browser E2E through Nginx and FastAPI | **15 passed** |
 | Chroma persistence and HTTP index switching | Passed; failed switches preserved the active index and rollback made no encoder calls |
 | Pipeline, frozen evaluation and patient-processing suites | 152 passed |
 | CPU retrieval/checkpoint and retrieval utility suites | 17 passed |
@@ -69,7 +69,7 @@ excluding tests. It does not measure browser JavaScript, cloud training code or 
 quality. Test counts across the last two suites overlap in shared retrieval tests;
 they are not an additive repository-wide count.
 
-The repository audit also verified offline startup and all 13 browser tests from
+The repository audit also verified offline startup and all 15 browser tests from
 a clean source archive with no `.env`, credentials or existing Docker volume.
 The final standalone image served the UI/API and completed offline screening with
 networking disabled and only input-data mounts; no source code was mounted.
@@ -78,6 +78,12 @@ malformed-input scenarios now return 422, including invalid coding entries,
 fact IDs, observation values and periods. Both training-pair generators were
 tested to keep negative trials in the positive example's split; the historical
 model and validation limitations are documented in [Training](../training/README.md).
+
+The latest frontend checks reproduce and fix two user-flow failures: a valid
+kidney-function question rejected by a keyword filter, and a failed patient read
+without a retry button. Both regressions failed before the fixes and passed after
+them. The full local `make ci` sequence passed in a separate clean source copy.
+These local results do not imply a new GitHub Actions run or cloud deployment.
 
 Reports are generated under ignored `artifacts/ms4/`; CI uploads them as
 `ms4-application-reports`. For remote verification, open
@@ -174,10 +180,10 @@ A manual smoke check follows the same user journey: select a synthetic patient, 
 
 ## 5. Scope and limitations
 
-The CI workflow covers the application Python suites, 13 browser tests, Chroma persistence/switching, patient processing, pipeline/evaluation suites, retrieval runtime and retrieval metrics. Browser success and human-review cases call the actual local API. Failure cases deliberately intercept `/screen`; they verify UI behavior rather than an actual provider outage.
+The CI workflow covers the application Python suites, 15 browser tests, Chroma persistence/switching, patient processing, pipeline/evaluation suites, retrieval runtime and retrieval metrics. Browser success and human-review cases call the actual local API. Failure cases deliberately intercept `/screen` or patient reads; they verify UI behavior rather than an actual provider outage.
 
 - Automated browser tests exercise the **offline** application; they do not prove Gemini/Vertex permissions, live model responses or cloud deployment availability.
-- The broader live checks cover seven synthetic patients and both retrieval choices; the two fresh browser requests cover one patient and one candidate each. Neither is an exhaustive model-quality or cloud-availability test.
+- The latest live HTTP checks cover 25 synthetic patients and both retrieval choices; the earlier browser batch covers seven patients, and the two fresh browser requests cover one patient and one candidate each. These checks do not establish clinical accuracy or cloud availability.
 - The provenance test checks three synthetic patients and two returned trials per patient; the corruption test checks four defined mutations. Neither is exhaustive fuzzing or clinical validation.
 - The dataset consists of synthetic patients dated **2021-11-30** and trial snapshots dated **2026-10-11**. Screening results require human review and are not current enrollment decisions.
 - `UNKNOWN` means insufficient support, not a negative criterion assessment; match scores are not enrollment probabilities.

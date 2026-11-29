@@ -115,7 +115,8 @@ The browser suite covers patient selection, a real screening request, returned
 trial IDs, criterion details, JSON evidence review, empty input and proxied API
 validation errors. Success and human-review cases call the real API; empty-response,
 provider-failure, timeout and cancellation cases intercept `/screen` to test UI
-behavior under controlled failures. The Chroma test uses a reserved test
+behavior under controlled failures. A failed patient-read test checks the retry
+button, then resumes loading from the real API. The Chroma test uses a reserved test
 collection and removes that collection after verification, preserving other indexes.
 It also verifies index switching, failed-switch recovery and rollback through
 `scripts/ms4/check_index_switch.py`, with fake encoders and disposable test collections.
