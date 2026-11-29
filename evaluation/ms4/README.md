@@ -104,6 +104,10 @@ Browser-to-Nginx verification and the full local CI results are recorded in
 
 ## Evidence and reproduction
 
+The saved measurements correspond to source commit `90be70a`. The subsequent
+API-title cleanup changes only its documentation label, not prediction behavior.
+Re-score archived predictions at that revision to satisfy the exact source hashes.
+
 - [results.json](results.json): all development/reporting metrics, both live
   repetitions, saved-prediction replay and API outcomes.
 - [evidence.zip](evidence.zip): frozen source/input hashes, rankings, criterion
