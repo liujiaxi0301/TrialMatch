@@ -90,7 +90,11 @@ Reports are generated under ignored `artifacts/ms4/`; CI uploads them as
 [this branch's Actions runs](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Ayixiao%2Fms4-infra)
 and select the run matching the commit being reviewed. The `application`, `pipeline`
 and `retrieval-runtime` jobs must all pass. Application builds are conditional on
-component image hashes; component checks and the full integration suite always run. Patient-processing and retrieval-metric
+component image hashes; component checks and the full integration suite always run.
+Cache-scope verification checks every runtime/test Dockerfile `COPY` input.
+Simulated edits to retrieval, frontend assets/tests, the API adapter, dependency
+locks and Compose configuration invalidate the expected image groups; documentation
+edits leave the image keys unchanged. Patient-processing and retrieval-metric
 tests have separate steps with counts in the logs. CI does not redeploy the cloud app.
 
 ### Local live demo and quality checks
