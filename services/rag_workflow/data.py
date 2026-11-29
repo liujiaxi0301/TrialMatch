@@ -66,10 +66,29 @@ def patient_facts(patient: dict) -> list[dict]:
     return facts
 
 
+def validate_code(code) -> None:
+    if code is None:
+        return
+    if not isinstance(code, dict) or not isinstance(code.get("coding", []), list):
+        raise ValueError("Invalid fact code; expected a CodeableConcept object")
+    if code.get("text") is not None and not isinstance(code["text"], str):
+        raise ValueError("CodeableConcept text must be a string")
+    for coding in code.get("coding", []):
+        if not isinstance(coding, dict) or any(
+            coding.get(key) is not None and not isinstance(coding[key], str)
+            for key in ("system", "code", "display")
+        ):
+            raise ValueError("Each coding entry must contain string identifiers and labels")
+
+
 def validate_patient(patient: dict) -> dict:
     if patient.get("schema_version") != "0.3":
         raise ValueError("Expected normalized patient schema_version 0.3 from Part 2")
-    if not patient.get("patient_id") or not parse_date(patient.get("reference_date")):
+    if (
+        not isinstance(patient.get("patient_id"), str)
+        or not patient["patient_id"].strip()
+        or not parse_date(patient.get("reference_date"))
+    ):
         raise ValueError("patient_id and a valid reference_date are required")
     if not isinstance(patient.get("demographics"), dict):
         raise TypeError("Invalid demographics: expected a Part 2 object")
@@ -89,16 +108,37 @@ def validate_patient(patient: dict) -> dict:
     ids = set()
     reference = parse_date(patient["reference_date"])
     for fact in patient_facts(patient):
-        if not isinstance(fact, dict) or not fact.get("fact_id"):
+        if (
+            not isinstance(fact, dict)
+            or not isinstance(fact.get("fact_id"), str)
+            or not fact["fact_id"].strip()
+        ):
             raise ValueError("Every patient fact must preserve its source fact_id")
         if fact["fact_id"] in ids:
             raise ValueError("Duplicate patient fact_id")
         ids.add(fact["fact_id"])
-        code = fact.get("code")
-        if code is not None and (
-            not isinstance(code, dict) or not isinstance(code.get("coding", []), list)
-        ):
-            raise ValueError("Invalid fact code; preserve the Part 2 CodeableConcept shape")
+        validate_code(fact.get("code"))
+        components = fact.get("components", [])
+        if not isinstance(components, list) or any(not isinstance(c, dict) for c in components):
+            raise ValueError("Observation components must be objects in an array")
+        for component in components:
+            validate_code(component.get("code"))
+        for item in [fact, *components]:
+            value = item.get("value")
+            if value is not None and (
+                not isinstance(value, dict) or not isinstance(value.get("type", ""), str)
+            ):
+                raise ValueError("Fact values must be objects with a string type")
+        for period_key in ("effective_period", "performed_period", "onset_period"):
+            period = fact.get(period_key)
+            if period is not None and (
+                not isinstance(period, dict)
+                or any(
+                    period.get(key) is not None and not isinstance(period[key], str)
+                    for key in ("start", "end")
+                )
+            ):
+                raise ValueError("Fact periods must be objects with string dates")
         if fact.get("resource_type") != "Patient":
             for date_key in (
                 "effective_date",
@@ -117,6 +157,8 @@ def validate_patient(patient: dict) -> dict:
                         "Patient contains a future event; reprocess it with Part 2 reference-date filtering"
                     )
         subject = fact.get("subject_reference")
+        if subject is not None and not isinstance(subject, str):
+            raise ValueError("subject_reference must be a string")
         if subject and subject.split("/")[-1].removeprefix("urn:uuid:") != patient["patient_id"]:
             raise ValueError("Fact subject_reference does not match patient_id")
     return patient

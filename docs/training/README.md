@@ -33,6 +33,14 @@ The saved model is the last epoch, not the best validation epoch. External retri
 results and limitations are in the [benchmark report](../../evaluation/ms3/retrieval/RETRIEVAL_EVALUATION_REPORT.md).
 Neither benchmark establishes clinical accuracy.
 
+The historical generators split query/positive pairs by trial but mined negatives
+from a shared non-benchmark pool. Validation passages could therefore appear as
+training negatives; the internal validation scores are diagnostic, not evidence
+of a fully isolated holdout. Current generators restrict negative trials to the
+same split. This correction applies to new experiments; the frozen checkpoint
+and the scores above have not been regenerated. The 50 retrieval-benchmark trials
+remain excluded from both positive and negative pools.
+
 ## Reproduce the original run
 
 Use the frozen pair files and original trainer digest. Current pair generators

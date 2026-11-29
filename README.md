@@ -112,7 +112,7 @@ Index switching and rollback are described in the [index guide](services/rag_wor
 Both screening and readiness follow the selected encoder without a restart.
 
 Both live choices were verified through the local browser, including evidence
-review and JSON export. See the [live demo results and screenshots](docs/ms4/TEST_DOCUMENTATION.md#local-live-demo).
+review and JSON export. See the [live demo results and screenshots](docs/ms4/TEST_DOCUMENTATION.md#local-live-demo-and-quality-checks).
 
 ## API
 
@@ -245,8 +245,9 @@ python3 evaluation/ms3/retrieval/evaluate_retrieval_complete.py \
 ```
 
 The [report](evaluation/ms3/retrieval/RETRIEVAL_EVALUATION_REPORT.md) applies to its
-original model, labels and query settings. Web requests use patient-aware hybrid
-retrieval, so those benchmark scores do not automatically apply to every request.
+original model, labels and query settings. The current default searches the question
+topic and keeps patient facts for criterion assessment; the [MS4 comparison](evaluation/ms4/README.md)
+measures this change. Neither benchmark establishes quality for every new request.
 The later seven-task pipeline generated a different checkpoint and stopped scoring
 on ten unjudged pairs. Its failed status remains recorded separately. Training queries
 are generated, the saved model is the last epoch, and no clinician validated the system.

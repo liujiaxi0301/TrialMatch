@@ -104,8 +104,10 @@ Browser-to-Nginx verification and the full local CI results are recorded in
 
 ## Evidence and reproduction
 
-The saved measurements correspond to source commit `90be70a`. The subsequent
-API-title cleanup changes only its documentation label, not prediction behavior.
+The saved measurements correspond to source commit `90be70a`. Later changes restore
+the API documentation title, validate nested patient fields and isolate negative
+sampling for future training. Valid cohort inputs, serving model weights and
+prediction rules are unchanged.
 Re-score archived predictions at that revision to satisfy the exact source hashes.
 
 - [results.json](results.json): all development/reporting metrics, both live

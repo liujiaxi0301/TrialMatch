@@ -1,5 +1,6 @@
 """Module E: HTTP behavior, safe logs and dependency diagnostics; no cloud calls."""
 
+import copy
 import io
 import json
 import tempfile
@@ -97,6 +98,41 @@ class ApiOperationsTests(unittest.TestCase):
         response = self.client.post("/screen", json={**self.payload, "patient_id": "missing"})
         self.assertEqual(response.status_code, 404)
         self.assertNotIn("candidate_trials", response.json())
+
+    def test_malformed_nested_patient_fields_return_422(self):
+        patient = self.client.get(f"/patients/{self.payload['patient_id']}").json()
+        body = {k: v for k, v in self.payload.items() if k != "patient_id"}
+        valid = self.client.post("/screen", json={**body, "patient": patient})
+        self.assertEqual(valid.status_code, 200)
+        self.assertEqual(
+            valid.json()["candidate_trials"][0]["criteria_assessments"],
+            self.example.model_dump(mode="json")["candidate_trials"][0]["criteria_assessments"],
+        )
+        cases = [
+            (("patient_id",), 123),
+            (("demographics", "fact_id"), 123),
+            (("conditions", 0, "code", "coding"), [None]),
+            (("conditions", 0, "code", "text"), ["diabetes"]),
+            (("conditions", 0, "code", "coding"), [{"code": 123}]),
+            (("conditions", 0, "subject_reference"), 123),
+            (("observations", 0, "components"), [None]),
+            (("observations", 0, "components"), [{"code": {"coding": [None]}}]),
+            (("observations", 0, "value"), 123),
+            (("observations", 0, "value"), {"type": None}),
+            (("observations", 0, "components"), [{"value": {"type": []}}]),
+            (("observations", 0, "effective_period"), ["2020-01-01"]),
+            (("observations", 0, "effective_period"), {"start": 123}),
+        ]
+        for path, value in cases:
+            with self.subTest(path=path):
+                invalid = copy.deepcopy(patient)
+                target = invalid
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = value
+                response = self.client.post("/screen", json={**body, "patient": invalid})
+                self.assertEqual(response.status_code, 422)
+                self.assertNotIn("candidate_trials", response.json())
 
     def test_patient_route_logs_template_not_identifier(self):
         with self.assertLogs("trialmatch.api", level="INFO") as captured:

@@ -56,11 +56,11 @@ the pipeline and CPU retrieval suites from GitHub Actions.
 
 | Check | Local result |
 | --- | --- |
-| Backend / frontend Python tests | 175 + 4 passed; 0 failures, 0 skipped |
-| Combined Python statement coverage | **89.21%** (1901 / 2131); threshold 50% |
+| Backend / frontend Python tests | 176 + 4 passed; 0 failures, 0 skipped |
+| Combined Python statement coverage | **89.42%** (1926 / 2154); threshold 50% |
 | Browser E2E through Nginx and FastAPI | **13 passed** |
 | Chroma persistence and HTTP index switching | Passed; failed switches preserved the active index and rollback made no encoder calls |
-| Pipeline, frozen evaluation and patient-processing suites | 151 passed |
+| Pipeline, frozen evaluation and patient-processing suites | 152 passed |
 | CPU retrieval/checkpoint and retrieval utility suites | 17 passed |
 | Build, lint, format and dependency-lock checks | Passed |
 
@@ -68,6 +68,16 @@ Coverage includes Python source in `services/rag_workflow/` and `services/fronte
 excluding tests. It does not measure browser JavaScript, cloud training code or model
 quality. Test counts across the last two suites overlap in shared retrieval tests;
 they are not an additive repository-wide count.
+
+The repository audit also verified offline startup and all 13 browser tests from
+a clean source archive with no `.env`, credentials or existing Docker volume.
+The final standalone image served the UI/API and completed offline screening with
+networking disabled and only input-data mounts; no source code was mounted.
+All 25 valid patient inputs passed validation without modification. Thirteen
+malformed-input scenarios now return 422, including invalid coding entries,
+fact IDs, observation values and periods. Both training-pair generators were
+tested to keep negative trials in the positive example's split; the historical
+model and validation limitations are documented in [Training](../training/README.md).
 
 Reports are generated under ignored `artifacts/ms4/`; CI uploads them as
 `ms4-application-reports`. For remote verification, open

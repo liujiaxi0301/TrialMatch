@@ -192,6 +192,8 @@ def main():
                 key
                 for key in bm25.top(query, 160)
                 if pool[key]["trial_id"] != trial_id
+                and split_of(pool[key]["trial_id"], args.validation_share)
+                == split_of(trial_id, args.validation_share)
                 and normalize(pool[key]["criterion_text"]) not in own_text
                 and not topical(pool[key]["criterion_text"], topic_terms)
             ]
@@ -229,7 +231,7 @@ def main():
         "pairs_by_split": dict(counts),
         "query_source": "trial conditions, keywords and MeSH terms; no benchmark text",
         "positives": "criteria of the trial that carry the query topic; generic administrative criteria excluded",
-        "negatives": "BM25 over criteria of other trials, excluding text the trial reuses and any criterion that also carries the topic",
+        "negatives": "BM25 over other trials in the same split, excluding text the trial reuses and any criterion that also carries the topic",
     }
     args.output.with_suffix(".summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))

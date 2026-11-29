@@ -42,9 +42,12 @@ Use `make live` for the integrated Docker setup.
 | Patients | `services/patient_processing/data/processed/batch25_patients.jsonl` |
 | Fixed 50-trial subset | `services/rag_workflow/examples/demo_manifest.json` |
 
-The workflow combines a question with a patient profile, retrieves candidates,
-loads all criteria for each candidate, selects relevant patient facts, applies
-rules/model assessment, validates the evidence and aggregates the response.
+The default workflow retrieves candidates from the question topic, then loads all
+criteria for each candidate and selects patient facts for assessment. It applies
+rules/model judgments, validates evidence and aggregates the response. Set
+`TRIALMATCH_SCREENING_POLICY=legacy` only to reproduce the earlier patient-expanded
+search and batch validation. The [MS4 quality report](../../evaluation/ms4/README.md)
+compares both policies.
 The default cohort has 25 patients. Patient reference date: `2021-11-30`;
 trial snapshot: `2026-10-11`.
 
@@ -113,12 +116,12 @@ be replaced by mock results. [Logging and error handling](../../docs/API_MONITOR
 | --- | --- |
 | `config.py`, `data.py` | Settings, fixed inputs and data checks. |
 | `retrieve.py`, `index.py`, `embedding_providers.py` | Query/evidence selection, Chroma and embeddings. |
-| `rules.py`, `workflow.py`, `providers.py` | Rules, model calls and aggregation. |
+| `rules.py`, `refinements.py`, `workflow.py`, `providers.py` | Evidence refinements, model calls and aggregation. |
 | `schemas.py`, `api.py`, `cli.py` | Shared contract and entry points. |
 | `observability.py`, `readiness.py` | Request logs and readiness checks. |
 
 ```bash
-uv run --locked python -m unittest discover -s services/rag_workflow/tests -v
+make coverage
 ```
 
 Tests use local data and mocks unless explicitly configured otherwise. Required

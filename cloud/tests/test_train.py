@@ -6,7 +6,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -77,6 +77,72 @@ class PairLoadingTests(unittest.TestCase):
             path.write_text(json.dumps(pair("NCT00000000", split="test")) + "\n")
             with self.assertRaisesRegex(ValueError, "split"):
                 train.load_pairs(path)
+
+
+class PairGenerationTests(unittest.TestCase):
+    def test_both_generators_keep_negative_trials_in_the_positive_split(self):
+        from cloud import train_pairs, train_pairs_llm
+
+        trials = [{"trial_id": f"NCT{i:08d}", "keywords": [f"topic{i}"]} for i in range(20)]
+        criteria = [
+            {
+                "trial_id": trial["trial_id"],
+                "criterion_id": f"criterion-{i}",
+                "criterion_text": f"Participants with topic{i} receiving medication every day.",
+            }
+            for i, trial in enumerate(trials)
+        ]
+        owners = {row["criterion_text"]: row["trial_id"] for row in criteria}
+        held_out = trials[-1]["trial_id"]
+
+        def generate(_system, payload, _schema):
+            return train_pairs_llm.Queries(
+                queries=[
+                    train_pairs_llm.Query(
+                        index=c["index"], query="Seeking alternative treatment options"
+                    )
+                    for c in payload["criteria"]
+                ]
+            )
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, rows in (("trials", trials), ("criteria", criteria)):
+                (root / f"{name}.jsonl").write_text("\n".join(map(json.dumps, rows)) + "\n")
+            (root / "manifest.json").write_text(json.dumps({"trial_ids": [held_out]}))
+            for module in (train_pairs, train_pairs_llm):
+                output = root / "pairs.jsonl"
+                argv = [
+                    module.__name__,
+                    "--criteria",
+                    str(root / "criteria.jsonl"),
+                    "--manifest",
+                    str(root / "manifest.json"),
+                    "--output",
+                    str(output),
+                    "--validation-share",
+                    "0.5",
+                ]
+                if module is train_pairs:
+                    argv += ["--trials", str(root / "trials.jsonl")]
+                with (
+                    self.subTest(generator=module.__name__),
+                    patch("sys.argv", argv),
+                    patch.object(train_pairs.InvertedBM25, "top", lambda self, *_: list(self.tf)),
+                    patch.object(train_pairs_llm, "GeminiProvider") as provider,
+                    redirect_stdout(io.StringIO()),
+                ):
+                    provider.return_value.generate.side_effect = generate
+                    provider.return_value.metrics = {}
+                    module.main()
+                    pairs = [json.loads(line) for line in output.read_text().splitlines()]
+                    self.assertEqual({pair["split"] for pair in pairs}, {"train", "validation"})
+                    for pair in pairs:
+                        self.assertNotEqual(pair["trial_id"], held_out)
+                        self.assertTrue(pair["negatives"])
+                        for text in pair["negatives"]:
+                            self.assertNotIn(owners[text], (held_out, pair["trial_id"]))
+                            self.assertEqual(train_pairs.split_of(owners[text], 0.5), pair["split"])
 
 
 class ReleasePairTests(unittest.TestCase):

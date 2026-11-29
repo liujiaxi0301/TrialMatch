@@ -151,6 +151,8 @@ def main():
             index[k]["criterion_text"]
             for k in bm25.top(query, 40)
             if index[k]["trial_id"] != row["trial_id"]
+            and split_of(index[k]["trial_id"], args.validation_share)
+            == split_of(row["trial_id"], args.validation_share)
             and normalize(index[k]["criterion_text"]) not in own
         ][: args.negatives]
         if not negatives:

@@ -154,9 +154,8 @@ The same commands work after `make live`; both modes use the root `docker-compos
 ## 7. Verification and review
 
 ```bash
-uv run --locked \
-  python -m unittest discover -s services/rag_workflow/tests -v
-uv run --locked ruff check services/rag_workflow
+make coverage
+make lint
 ```
 
 The DVC integration test uses a temporary Git repository and local-directory remote. It records two versions, selects the older Git pointer, removes only its disposable working file/cache, pulls the original bytes and verifies clean status. It never pushes this branch or uploads to cloud storage. The test is in `cloud/tests/test_dvc_snapshot.py` and runs in the workflow environment.

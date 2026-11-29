@@ -34,7 +34,7 @@ The desktop interface follows the MS2 concept of keeping patient context separat
 
 **Live model integration.** The same browser flow was also verified locally with
 both Gemini and the trained BioClinical encoder, including actual Vertex AI calls,
-evidence inspection, human review and JSON export. The [live demo evidence](TEST_DOCUMENTATION.md#local-live-demo)
+evidence inspection, human review and JSON export. The [live demo evidence](TEST_DOCUMENTATION.md#local-live-demo-and-quality-checks)
 contains screenshots, model identities and observed outcomes.
 
 ## 2. System architecture
@@ -61,7 +61,7 @@ flowchart LR
 | Screening | Retrieval, assessment, status aggregation and provenance | `services/rag_workflow/workflow.py` |
 | Data | Load normalized files; validate identities, patient facts and checksums | `services/rag_workflow/data.py` |
 | Retrieval / index | Offline BM25; hybrid retrieval, versioned snapshots, validated encoder switching and rollback | `retrieve.py`, `index.py`, `index_versions.py`, `encoders.py`, `index_switching.py` under `services/rag_workflow/` |
-| Assessment | Evidence rules, optional model judgments and explicit uncertainty | `evidence_rules.py`, `judge.py`, `rules.py` |
+| Assessment | Evidence rules, equivalent numeric wording, optional model judgments and explicit uncertainty | `evidence_rules.py`, `refinements.py`, `judge.py`, `rules.py` |
 | Runtime | Independent containers, dependency locks and persistent Chroma storage | `docker/`, `docker-compose.yml`, `Makefile` |
 
 **Technology choices.** The frontend uses HTML, CSS and vanilla JavaScript served by Nginx; the backend uses Python, FastAPI and Pydantic. Retrieval uses BM25 with optional Chroma-backed vector search and Gemini-based assessment in live mode. Docker Compose runs independently locked service environments, while pytest, Playwright, Ruff and GitHub Actions provide automated checks.
@@ -104,6 +104,10 @@ flowchart TD
     end
     CHECK --> STORE
 ```
+
+The default query contains the requested topic; patient facts are retained for criterion
+assessment rather than appended to topical retrieval. Invalid model judgments are retried
+once without discarding valid siblings. See the [paired quality comparison](../../evaluation/ms4/README.md).
 
 Screening responses preserve patient identity/reference date, trial IDs/snapshot dates, criterion IDs/text/types, evidence `fact_id`s and source-file hashes. These allow results to be traced back to the selected input records. The synthetic patient reference date (**2021-11-30**) differs from the trial snapshot date (**2026-10-11**); the output is a historical research demonstration, not a current recruitment recommendation.
 
