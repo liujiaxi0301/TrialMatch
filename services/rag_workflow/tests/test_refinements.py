@@ -146,6 +146,12 @@ def test_bad_judgment_does_not_discard_valid_sibling(retry):
     def generate(system, payload, schema):
         ids = [item["criterion"]["criterion_id"] for item in payload["items"]]
         calls.append(ids)
+        if len(calls) == 2:
+            feedback = payload["invalid_judgments"]
+            assert len(feedback) == 1
+            assert feedback[0]["criterion_id"] == "consent"
+            assert feedback[0]["previous_judgment"]["decision"] == "MET"
+            assert "cite supporting patient evidence" in feedback[0]["validation_error"]
         if len(calls) == 2 and retry == "provider_error":
             raise ProviderError("GCP_503", "Synthetic failure")
         rows = []

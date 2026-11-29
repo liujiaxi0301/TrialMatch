@@ -33,3 +33,13 @@ These unlabeled requests assess operation and traceability, not model accuracy.
 Existing offline tests exercise failure responses, cancellation, timeout and
 index rollback. Keep each evidence archive tied to its source hashes. Do not
 tune again after reviewing this iteration's scores.
+
+Revision 2: the first 50-request HTTP batch exposed one model response that called
+absence of evidence NOT_MET without citations, even after a generic repair prompt.
+The application correctly kept that criterion UNKNOWN and returned PARTIAL. Preserve
+this first attempt under source commit `0c153c2`. Give the existing single retry
+the invalid prior judgment and its exact validation error; do not add calls, relax
+evidence checks, or hide persistent failures. This is an output-validation fix,
+not a response to reference labels. Freeze again, repeat the fresh paired criterion
+checks and all 50 HTTP requests. The HTTP rerun may reuse model caches; record cache
+use separately from the initial live batch and do not call it a latency improvement.

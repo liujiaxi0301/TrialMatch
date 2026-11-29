@@ -144,6 +144,7 @@ def judge_batch(
                 if len(received) != len(set(received)) or set(received) != requested:
                     raise ValueError("Every requested criterion must appear exactly once")
                 by_id = {item["criterion"]["criterion_id"]: item for item in items}
+                invalid = []
                 for row in response.assessments:
                     item = by_id[row.criterion_id]
                     try:
@@ -159,8 +160,14 @@ def judge_batch(
                         completed[row.criterion_id] = evidence_guard(
                             checked, item["patient_evidence"], patient["reference_date"]
                         )
-                    except (ValueError, TypeError, KeyError):
-                        continue
+                    except (ValueError, TypeError, KeyError) as exc:
+                        invalid.append(
+                            {
+                                "criterion_id": row.criterion_id,
+                                "previous_judgment": row.model_dump(mode="json"),
+                                "validation_error": str(exc),
+                            }
+                        )
                 if len(completed) == len(items):
                     return [completed[item["criterion"]["criterion_id"]] for item in items]
                 payload["items"] = [
@@ -168,6 +175,7 @@ def judge_batch(
                     for item in wire_items
                     if item["criterion"]["criterion_id"] not in completed
                 ]
+                payload["invalid_judgments"] = invalid
                 payload["repair_instruction"] = (
                     "Retry only these invalid judgments. Use only each criterion's evidence aliases. "
                     "If supporting evidence is unavailable, return UNKNOWN with missing_information, "
