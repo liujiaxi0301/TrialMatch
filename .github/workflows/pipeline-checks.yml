@@ -100,16 +100,16 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.test.yml config --quiet
       - name: Check Python lint and formatting
         run: |
-          docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T api-tests ruff check --no-cache --config ruff.toml cloud services evaluation prepare_data.py scripts
-          docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T api-tests ruff format --check --no-cache --config ruff.toml cloud services evaluation prepare_data.py scripts
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T api-tests ruff check --no-cache --config ruff.toml cloud services evaluation prepare_data.py scripts
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T api-tests ruff format --check --no-cache --config ruff.toml cloud services evaluation prepare_data.py scripts
       - name: Test API and backend with the coverage gate
-        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T -e COVERAGE_MIN api-tests
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T -e COVERAGE_MIN api-tests
       - name: Check frontend formatting and Nginx configuration
         run: |
-          docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T browser-tests npm run format:check
-          docker compose run --no-build --rm --no-deps -T frontend nginx -t
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests npm run format:check
+          docker compose run --rm --no-deps -T frontend nginx -t
       - name: Test trial processing against the committed snapshot
-        run: docker compose run --no-build --rm --no-deps -T trial-processing
+        run: docker compose run --rm --no-deps -T trial-processing
       - name: Check Chroma startup and heartbeat
         run: docker compose up --no-build --no-deps --wait --wait-timeout 180 -d rag-chromadb
       - name: Start the integrated offline app without rebuilding images
@@ -119,7 +119,7 @@ jobs:
       - name: Test Chroma persistence, index switching and rollback
         run: make system-test
       - name: Test browser flows through the actual frontend and API
-        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --no-build --rm --no-deps -T browser-tests
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests
       - name: Collect service status and logs
         if: always()
         run: |
