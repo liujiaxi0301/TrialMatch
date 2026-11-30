@@ -100,8 +100,8 @@ judgments here does not prove safety.
 ## Tests and annotation preparation
 
 ```bash
-uv run --locked python -m pytest --import-mode=importlib evaluation/ms3/eligibility/tests
-uv run --locked python -m evaluation.ms3.eligibility.prepare_review_packets
+uv run --project docker/workflow --locked python -m pytest --import-mode=importlib evaluation/ms3/eligibility/tests
+uv run --project docker/workflow --locked python -m evaluation.ms3.eligibility.prepare_review_packets
 ```
 
 Tests cover counts, metrics, trial-status aggregation, gold-label isolation,

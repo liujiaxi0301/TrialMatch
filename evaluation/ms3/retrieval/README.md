@@ -31,6 +31,10 @@ Methods include BM25, frozen BioClinical dense/hybrid, and fine-tuned dense/hybr
 
 The generation runner is [run_retrieval.py](../run_retrieval.py); see [provenance and commands](PROVENANCE.md). Frozen rankings and configuration remain unchanged.
 
+New experiments write to ignored `artifacts/`; the four legacy ranking files are
+read-only scoring inputs. Their original generation scripts remain in the
+[MS3 submission](https://github.com/liujiaxi0301/TrialMatch/tree/milestone3/evaluation/ms3/retrieval).
+
 The legacy BM25 rankings exactly match Jenny's BM25 rankings, so they are not treated as independent experiments.
 
 ## Reproduce scoring

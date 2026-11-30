@@ -1,4 +1,4 @@
-"""Module E: HTTP behavior, safe logs and dependency diagnostics; no cloud calls."""
+"""HTTP behavior, safe logs and dependency diagnostics; no cloud calls."""
 
 import copy
 import io

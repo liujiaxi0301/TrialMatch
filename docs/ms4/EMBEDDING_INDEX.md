@@ -2,8 +2,9 @@
 
 TrialMatch keeps each encoder's vectors in a separate Chroma collection. Switching
 changes which trained encoder serves the next request, after validating its index.
-MS4 adds switching and rollback; it does not retrain the model or establish new
-retrieval-quality results.
+Index switching does not retrain the model or measure retrieval quality. The
+separate [MS4 quality comparison](../../evaluation/ms4/README.md) evaluates changes
+to query construction and criterion assessment with the same encoder weights.
 
 ## Retrieval choices
 
@@ -102,5 +103,5 @@ its local selection file is ephemeral. Persisting cloud selection and permitting
 snapshot creation for additional checkpoints are outside the local MS4 scope.
 
 The [API contract](API_CONTRACT.md) describes per-request encoder selection,
-readiness cache invalidation and index failure responses. C’s dependency and
+readiness cache invalidation and index failure responses. Dependency and
 selection lifecycle tests are included automatically by `make coverage`.

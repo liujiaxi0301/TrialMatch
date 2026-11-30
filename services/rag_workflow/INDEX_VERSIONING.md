@@ -163,7 +163,7 @@ The DVC integration test uses a temporary Git repository and local-directory rem
 ## 8. Fine-tuned encoder catalog and selection record (MS4)
 
 `services/rag_workflow/encoders.py` declares the fine-tuned checkpoints that may serve retrieval.
-It is a `.py` file because the `rag-api` image copies only `services/rag_workflow/*.py`.
+The API image includes this catalog with the runtime Python modules.
 
 | Name | Evaluated | Role |
 | --- | --- | --- |

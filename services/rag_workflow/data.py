@@ -1,4 +1,4 @@
-"""Read Part 1/2 artifacts without modifying their schemas or source facts."""
+"""Load and validate trial and patient inputs without changing source facts."""
 
 import hashlib
 import json

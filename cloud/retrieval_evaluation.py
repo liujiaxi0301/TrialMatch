@@ -1,4 +1,4 @@
-"""Score this run's six retrieval methods using Module C's frozen metric functions."""
+"""Score this run's six retrieval methods using the frozen benchmark metrics."""
 
 import argparse
 import csv

@@ -1,1 +1,1 @@
-"""Part 5 application and MS2 integration adapters."""
+"""Application API adapter and optional static frontend hosting."""

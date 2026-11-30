@@ -1,4 +1,4 @@
-"""Run C's frozen eligibility evaluator on a validated release and publish evidence."""
+"""Run the frozen eligibility evaluator on a validated release and publish evidence."""
 
 import argparse
 import hashlib

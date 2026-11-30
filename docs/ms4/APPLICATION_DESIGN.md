@@ -20,17 +20,11 @@ The desktop interface follows the MS2 concept of keeping patient context separat
 
 *Figure 1. Original MS2 interface mock-up, showing patient selection, a screening question, and the planned trial and evidence review workflow.*
 
-**Implemented workspace (MS4).**
-
-![TrialMatch MS4 local workspace before screening](images/ms4-local-workspace.png)
-
-*Figure 2. Current MS4 local interface in offline mode before submitting a screening request.* The browser interface is available at `http://localhost:8080` in the Docker Compose setup.
-
-**Primary user flow and screening result.** A user selects a synthetic patient and reviews the patient context, enters or selects a screening question, chooses the number of candidate trials, and runs screening. The application returns candidate trials with criterion-level `MET`, `NOT_MET`, or `UNKNOWN` decisions. The user can expand **Criteria & evidence** to review supporting patient facts and inspect the structured JSON response. A criterion can receive a human assessment with a reason, be restored to its original judgment, and be exported as review JSON. Reviews stay in the current page session; they do not overwrite backend scores or evidence.
+**Primary user flow (MS4).** The browser interface is available at `http://localhost:8080` in the Docker Compose setup. A user selects a synthetic patient and reviews the patient context, enters or selects a screening question, chooses the number of candidate trials, and runs screening. The application returns candidate trials with criterion-level `MET`, `NOT_MET`, or `UNKNOWN` decisions. The user can expand **Criteria & evidence** to review supporting patient facts and inspect the structured JSON response. A criterion can receive a human assessment with a reason, be restored to its original judgment, and be exported as review JSON. Reviews stay in the current page session; they do not overwrite backend scores or evidence.
 
 ![Actual MS4 screening result with expanded criteria and evidence](images/ms4-screening-results-evidence.png)
 
-*Figure 3. Actual MS4 browser-to-API screening result in local offline mode, with a trial's criterion assessments and patient evidence expanded.* The screenshot documents an HTTP-backed local screening flow, not live-model inference or cloud deployment.
+*Figure 2. Actual MS4 browser-to-API screening result in local offline mode, with a trial's criterion assessments and patient evidence expanded.* The screenshot documents an HTTP-backed local screening flow, not live-model inference or cloud deployment.
 
 **Live model integration.** The same browser flow was also verified locally with
 both Gemini and the trained BioClinical encoder, including actual Vertex AI calls,

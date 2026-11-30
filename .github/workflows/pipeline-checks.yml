@@ -182,7 +182,7 @@ jobs:
       - name: Check the frozen eligibility evaluator without model calls
         run: docker/workflow/.venv/bin/python -m pytest -ra --import-mode=importlib evaluation/ms3/eligibility/tests
 
-      - name: Check C's frozen retrieval evaluation without model calls
+      - name: Check the frozen retrieval evaluation without model calls
         run: docker/workflow/.venv/bin/python -m pytest -ra --import-mode=importlib evaluation/ms3/retrieval/tests
 
       - name: Compile the pipeline without submitting a cloud job

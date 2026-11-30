@@ -43,7 +43,3 @@ training = [
 [tool.uv]
 package = false
 default-groups = ["trial", "api", "dev"]
-
-[tool.ruff]
-target-version = "py312"
-line-length = 100

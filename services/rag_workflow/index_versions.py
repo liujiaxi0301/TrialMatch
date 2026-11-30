@@ -84,7 +84,7 @@ def matching_record(actual: dict, expected: dict | None) -> bool:
 
 
 def read_records(collection) -> list[dict]:
-    """MS2-sized, bounded API pages; sort IDs for deterministic exports."""
+    """Read bounded API pages and sort IDs for deterministic exports."""
     records = []
     count = collection.count()
     for offset in range(0, count, 128):
