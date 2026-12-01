@@ -2,7 +2,7 @@
 
 **Team:** Orange Chicken  
 **Milestone:** MS4  
-**Integration verified:** November 29, 2026. Local results are recorded below; select the matching commit in GitHub Actions for its remote status.
+**Local application rechecked:** December 1, 2026. Local results are recorded below; select the matching commit in GitHub Actions for its remote status.
 
 ## 1. Testing approach
 
@@ -87,7 +87,7 @@ These local results do not imply a new GitHub Actions run or cloud deployment.
 
 Reports are generated under ignored `artifacts/ms4/`; CI uploads them as
 `ms4-application-reports`. For remote verification, open
-[this branch's Actions runs](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Ayixiao%2Fms4-infra)
+[MS4 submission Actions runs](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Amilestone4)
 and select the run matching the commit being reviewed. The `application`, `pipeline`
 and `retrieval-runtime` jobs must all pass. Application builds are conditional on
 component image hashes; component checks and the full integration suite always run.
@@ -129,11 +129,14 @@ errors, model selection and encoder switch/rollback during requests. New synthet
 regressions additionally cover strict age/lab wording and preserving valid sibling
 judgments when one model output is invalid.
 
-![Local live screening with Gemini retrieval](images/ms4-live-gemini.png)
+![Local live screening with Gemini retrieval](images/ms4-live-gemini.jpg)
 
-![Local live screening with the trained BioClinical encoder](images/ms4-live-finetuned.png)
+![Local live screening with the trained BioClinical encoder](images/ms4-live-finetuned.jpg)
 
-The screenshots show these two fresh questions for patient `56cfe6a5…`.
+The screenshots were retaken in Chrome on **December 1, 2026**, using the same two
+demo questions as the earlier browser check for patient `56cfe6a5…`. The screenshots
+focus on the results; open each image at full size to read the details. This refresh
+does not repeat the fresh-call measurements recorded on November 29.
 Gemini retrieves `NCT04432025` (2 known, 8 UNKNOWN); the trained encoder retrieves
 `NCT03821636` (2 known, 9 UNKNOWN, including one screening barrier). The questions
 differ, so these screenshots demonstrate operation, not a controlled model comparison.

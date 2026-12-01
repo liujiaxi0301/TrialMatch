@@ -22,9 +22,9 @@ The desktop interface follows the MS2 concept of keeping patient context separat
 
 **Primary user flow (MS4).** The browser interface is available at `http://localhost:8080` in the Docker Compose setup. A user selects a synthetic patient and reviews the patient context, enters or selects a screening question, chooses the number of candidate trials, and runs screening. The application returns candidate trials with criterion-level `MET`, `NOT_MET`, or `UNKNOWN` decisions. The user can expand **Criteria & evidence** to review supporting patient facts and inspect the structured JSON response. A criterion can receive a human assessment with a reason, be restored to its original judgment, and be exported as review JSON. Reviews stay in the current page session; they do not overwrite backend scores or evidence.
 
-![Actual MS4 screening result with expanded criteria and evidence](images/ms4-screening-results-evidence.png)
+![Actual MS4 screening result with expanded criteria and evidence](images/ms4-screening-results-evidence.jpg)
 
-*Figure 2. Actual MS4 browser-to-API screening result in local offline mode, with a trial's criterion assessments and patient evidence expanded.* The screenshot documents an HTTP-backed local screening flow, not live-model inference or cloud deployment.
+*Figure 2. Local live-mode evidence review, captured in Chrome on December 1, 2026. The expanded BMI criterion shows the rule-based assessment, dated patient fact and source reference.* Open the image at full size to read the evidence details.
 
 **Live model integration.** The same browser flow was also verified locally with
 both Gemini and the trained BioClinical encoder, including actual Vertex AI calls,

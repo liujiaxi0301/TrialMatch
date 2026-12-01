@@ -287,4 +287,6 @@ HTTP success do not establish clinical accuracy.
 MS4 development builds on the frozen [milestone3 submission](https://github.com/liujiaxi0301/TrialMatch/tree/milestone3).
 Previous slides, screenshots and execution logs remain there; this branch keeps
 current code, reusable evaluation assets and operational documentation.
-The final MS4 submission must use the **milestone4** branch.
+The MS4 submission is on the [milestone4 branch](https://github.com/liujiaxi0301/TrialMatch/tree/milestone4).
+Its [GitHub Actions runs](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Amilestone4)
+contain the build, test and coverage reports for each submitted commit.
