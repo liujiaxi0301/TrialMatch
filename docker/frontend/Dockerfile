@@ -3,7 +3,9 @@ WORKDIR /tests
 COPY docker/frontend/package.json docker/frontend/package-lock.json ./
 RUN npm ci
 COPY services/frontend/e2e/ ./
+COPY services/frontend/unit/ ./unit/
 COPY services/frontend/static/ ./static/
+COPY docker/frontend/eslint.config.cjs ./
 COPY .prettierrc.json ./
 CMD ["npm", "test"]
 

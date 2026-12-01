@@ -20,7 +20,7 @@ repos:
         pass_filenames: false
         files: '^docker/[^/]+/(pyproject\.toml|uv\.lock)$'
       - id: application-checks
-        name: Application lint, format and pytest
+        name: Application lint, formatting and tests
         entry: make check
         language: system
         pass_filenames: false

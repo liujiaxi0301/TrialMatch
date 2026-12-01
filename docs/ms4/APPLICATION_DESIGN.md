@@ -58,7 +58,7 @@ flowchart LR
 | Assessment | Evidence rules, equivalent numeric wording, optional model judgments and explicit uncertainty | `evidence_rules.py`, `refinements.py`, `judge.py`, `rules.py` |
 | Runtime | Independent containers, dependency locks and persistent Chroma storage | `docker/`, `docker-compose.yml`, `Makefile` |
 
-**Technology choices.** The frontend uses HTML, CSS and vanilla JavaScript served by Nginx; the backend uses Python, FastAPI and Pydantic. Retrieval uses BM25 with optional Chroma-backed vector search and Gemini-based assessment in live mode. Docker Compose runs independently locked service environments, while pytest, Playwright, Ruff and GitHub Actions provide automated checks.
+**Technology choices.** The frontend uses HTML, CSS and vanilla JavaScript served by Nginx; the backend uses Python, FastAPI and Pydantic. Retrieval uses BM25 with optional Chroma-backed vector search and Gemini-based assessment in live mode. Docker Compose runs independently locked service environments. Pytest and Node's test runner with jsdom cover components, Playwright covers browser flows, and GitHub Actions runs these alongside Ruff, ESLint and formatting checks.
 
 The existing Cloud Run deployment uses a separate single-service configuration; it is not the same as the local split-container Compose setup.
 
@@ -201,7 +201,7 @@ The schema source is [`schemas.py`](../../services/rag_workflow/schemas.py); rou
 services/trial_ingestion/       Clinical trial ingestion and processed trial records
 services/patient_processing/    Synthea patient normalization
 services/rag_workflow/          Data store, retrieval, assessment, API and tests
-services/frontend/              UI, API adapter and browser tests
+services/frontend/              UI, API adapter, JavaScript unit and browser tests
 cloud/                          Vertex pipeline, training and release tools
 docker/                         Service images and locked dependencies
 scripts/ms4/                    Coverage, Chroma persistence and index-switch checks

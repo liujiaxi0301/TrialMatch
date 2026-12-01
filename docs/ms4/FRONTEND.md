@@ -61,6 +61,8 @@ These states are covered by the browser tests below.
 - `services/frontend/e2e/screening.spec.js`: existing real screening tests.
 - `services/frontend/e2e/playwright.config.js`: shared browser configuration;
   `REPORT_DIR` optionally changes the artifact location.
+- `services/frontend/unit/`: independent JavaScript tests for `app.js` and `review.js`.
+- `docker/frontend/eslint.config.cjs`: recommended JavaScript correctness checks.
 
 ## Run locally
 
@@ -69,11 +71,16 @@ assets. No new runtime package or container change is needed. Local Compose moun
 must be rebuilt after source changes.
 
 ```bash
+make frontend-unit
+make lint
 make up
 make e2e
 ```
 
 The existing Compose test image uses locked `@playwright/test` 1.56.1 and Chromium.
+It also runs Node's built-in unit tests with jsdom and ESLint. Unit tests run without
+backend services and save `artifacts/ms4/frontend-unit.xml`; ESLint checks static JS
+and both test suites. These tools are only in the test image, not the Nginx runtime.
 Tests expect offline mode, the committed 25-patient snapshot and `top_k` up to 3.
 Compose supplies `BASE_URL=http://frontend:8080`; the host UI is
 `http://localhost:8080`. Reports go to `artifacts/ms4/` through the existing

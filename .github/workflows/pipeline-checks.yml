@@ -43,7 +43,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/trialmatch-images/frontend.tar
-          key: ms4-frontend-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/frontend/**', 'services/frontend/static/**', 'services/frontend/e2e/**', '.prettierrc.json', '.dockerignore', 'docker-compose*.yml') }}
+          key: ms4-frontend-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/frontend/**', 'services/frontend/static/**', 'services/frontend/e2e/**', 'services/frontend/unit/**', '.prettierrc.json', '.dockerignore', 'docker-compose*.yml') }}
       - name: Cache API and Python-test images
         id: api-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -104,10 +104,13 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T api-tests ruff format --check --no-cache --config ruff.toml cloud services evaluation prepare_data.py scripts
       - name: Test API and backend with the coverage gate
         run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T -e COVERAGE_MIN api-tests
-      - name: Check frontend formatting and Nginx configuration
+      - name: Check JavaScript lint, frontend formatting and Nginx configuration
         run: |
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests npm run lint
           docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests npm run format:check
           docker compose run --rm --no-deps -T frontend nginx -t
+      - name: Test frontend JavaScript units without backend services
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests npm run test:unit
       - name: Test trial processing against the committed snapshot
         run: docker compose run --rm --no-deps -T trial-processing
       - name: Check Chroma startup and heartbeat
@@ -126,7 +129,7 @@ jobs:
           mkdir -p artifacts/ms4
           docker compose ps -a > artifacts/ms4/containers.txt
           docker compose logs --no-color > artifacts/ms4/containers.log
-      - name: Save coverage and browser reports
+      - name: Save coverage, frontend unit and browser reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

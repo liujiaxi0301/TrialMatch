@@ -11,10 +11,11 @@ TrialMatch uses automated tests at the component, API, system, and browser level
 | Layer | Coverage | Tools and location |
 | --- | --- | --- |
 | Component | Evidence rules, retrieval, assessment aggregation, embedding interfaces, index snapshots | `pytest` / `unittest`; `services/rag_workflow/tests/` |
+| Frontend unit | Request retries/errors, evidence rendering, patient selection and review state | Node `node:test` + jsdom; `services/frontend/unit/` |
 | API integration | Request validation, HTTP errors, readiness, offline screening and returned evidence | FastAPI `TestClient`; `services/rag_workflow/tests/`, `services/frontend/tests/` |
 | System | Invalid source records, multi-patient provenance, Chroma persistence, index switching and rollback | `test_ms4_system_validation.py`, `test_ms4_provenance.py`, `make system-test` |
 | Browser E2E | Real Chromium → Nginx → FastAPI screening, evidence inspection and input errors | Playwright; `services/frontend/e2e/` |
-| CI regression | Container startup, lint/format, Python coverage, pipeline checks and retrieval runtime | `.github/workflows/pipeline-checks.yml` |
+| CI regression | Container startup, Ruff/ESLint/format, JS unit tests, Python coverage, pipeline checks and retrieval runtime | `.github/workflows/pipeline-checks.yml` |
 
 The configured Python coverage gate is **50%** (`COVERAGE_MIN=50`). Any test failure or coverage below this threshold fails the relevant check.
 
@@ -28,6 +29,8 @@ The matrix maps acceptance conditions to automated checks in the integrated code
 | Unit — retrieval and index | Embedding interfaces, snapshot identities, checksums and restoration reject incompatible or corrupted data | `test_embedding_providers.py`, `test_index_versions.py` | Passed |
 | Unit — patient processing | FHIR normalization preserves source links and handles reference dates, missing values and unresolved medications | `services/patient_processing/tests/test_process_patients.py` | 6 passed |
 | Unit — retrieval metrics | Known ranks, duplicate fragments, empty labels and rank-fusion ties produce the expected metrics | `evaluation/retrieval/test_benchmark.py` | 3 passed |
+| Unit — frontend JavaScript | Requests retry only when appropriate; rendered evidence stays text; stale selections/reviews cannot overwrite another session | `services/frontend/unit/`, `make frontend-unit` | 18 passed |
+| Static checks — JavaScript | Frontend source and unit/browser tests pass ESLint's recommended correctness rules with no warnings | `make lint` | Passed |
 | Integration — API | Invalid inputs, missing patients, dependency failures and readiness states produce appropriate HTTP responses | `test_api_operations.py`, `test_application.py` | Passed |
 | Integration — screening | Offline retrieval returns criterion assessments and consistent status/response fields | `test_workflow.py`, `test_grounding_case.py` | Passed |
 | System — source integrity | Duplicate trial/patient/criterion IDs and orphan criteria are rejected | `test_ms4_system_validation.py` (SV-01) | Passed |
@@ -59,6 +62,7 @@ the pipeline and CPU retrieval suites from GitHub Actions.
 | Backend / frontend Python tests | 205 + 4 passed; 0 failures, 0 skipped |
 | Combined Python statement coverage | **89.73%** (2009 / 2239); threshold 50% |
 | Browser E2E through Nginx and FastAPI | **15 passed** |
+| Frontend JavaScript unit tests | **18 passed**; no backend or browser required |
 | Chroma persistence and HTTP index switching | Passed; failed switches preserved the active index and rollback made no encoder calls |
 | Pipeline, frozen evaluation and patient-processing suites | 152 passed |
 | CPU retrieval/checkpoint and retrieval utility suites | 17 passed |
@@ -68,6 +72,15 @@ Coverage includes Python source in `services/rag_workflow/` and `services/fronte
 excluding tests. It does not measure browser JavaScript, cloud training code or model
 quality. Test counts across the last two suites overlap in shared retrieval tests;
 they are not an additive repository-wide count.
+
+JavaScript units are separate from the 209 Python tests and the 15 browser tests.
+They execute the shipped `app.js` and `review.js` in jsdom, with mocked HTTP
+responses and retry timers. They check HTML escaping, inclusion/exclusion status,
+source URL validation, missing evidence, retry limits, no POST or cancelled-request
+retries, malformed responses, control readiness, patient filtering/selection races,
+required review reasons, source immutability, trial identity, restore history and
+session reset. ESLint checks all four static JS files plus unit/browser test code;
+Prettier remains the separate formatting check.
 
 The repository audit also verified offline startup and all 15 browser tests from
 a clean source archive with no `.env`, credentials or existing Docker volume.
@@ -152,7 +165,7 @@ flowchart TD
     checks --> pipeline[Pipeline]
     checks --> retrieval[Retrieval runtime]
     app --> images[Build changed image groups or load exact cached images]
-    images --> quality[Component checks, lint and Python coverage]
+    images --> quality[Component checks, Ruff/ESLint, JS units and Python coverage]
     quality --> services[Start offline services]
     services --> persistence[Verify Chroma persistence]
     persistence --> browser[Run Playwright E2E]
@@ -169,13 +182,15 @@ From the repository root:
 
 ```bash
 make coverage      # Python tests, coverage report and 50% gate
+make frontend-unit # Independent JavaScript unit tests
+make lint          # Python/JavaScript lint and configuration checks
 make up            # Start the offline application at localhost:8080
 make system-test   # Test Chroma persistence across restart
 make e2e           # Chromium browser-to-API tests
 make down          # Stop services and preserve the Chroma volume
 ```
 
-Use `make lint` and `make format-check` for code checks, or `make ci` for the broader build, pre-commit, startup, persistence and browser sequence. Coverage reports are written to `artifacts/ms4/` (`coverage.txt`, `coverage.xml`, `coverage_html/`, JUnit results). See [Infrastructure](INFRASTRUCTURE.md) for service configuration and troubleshooting.
+Use `make format-check` for formatting, or `make ci` for the broader build, pre-commit, startup, persistence and browser sequence. Reports are written to `artifacts/ms4/` (`coverage.txt`, `coverage.xml`, `coverage_html/`, Python JUnit results and `frontend-unit.xml`). CI runs the JavaScript units before starting backend services and uploads their report even if a test fails. See [Infrastructure](INFRASTRUCTURE.md) for service configuration and troubleshooting.
 
 To run the standalone patient-processing and retrieval-metric tests with their CI
 environments, install `uv` and run:
@@ -189,7 +204,7 @@ A manual smoke check follows the same user journey: select a synthetic patient, 
 
 ## 5. Scope and limitations
 
-The CI workflow covers the application Python suites, 15 browser tests, Chroma persistence/switching, patient processing, pipeline/evaluation suites, retrieval runtime and retrieval metrics. Browser success and human-review cases call the actual local API. Failure cases deliberately intercept `/screen` or patient reads; they verify UI behavior rather than an actual provider outage.
+The CI workflow covers the application Python suites, 18 JavaScript unit tests, 15 browser tests, Chroma persistence/switching, patient processing, pipeline/evaluation suites, retrieval runtime and retrieval metrics. Browser success and human-review cases call the actual local API. Failure cases deliberately intercept `/screen` or patient reads; they verify UI behavior rather than an actual provider outage.
 
 - Automated browser tests exercise the **offline** application; they do not prove Gemini/Vertex permissions, live model responses or cloud deployment availability.
 - The latest live HTTP checks cover 25 synthetic patients and both retrieval choices; the earlier browser batch covers seven patients, and the two fresh browser requests cover one patient and one candidate each. These checks do not establish clinical accuracy or cloud availability.

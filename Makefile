@@ -1,4 +1,4 @@
-.PHONY: dirs build up live down reproduce lint fmt format-check lock-check check hooks pre-commit test coverage system-test e2e ci
+.PHONY: dirs build up live down reproduce lint fmt format-check lock-check check hooks pre-commit test coverage frontend-unit system-test e2e ci
 .DEFAULT_GOAL := up
 
 export LOCAL_UID := $(shell id -u)
@@ -42,13 +42,14 @@ reproduce: dirs
 lint: dirs
 	$(TEST_COMPOSE) run --build --rm --no-deps -T api-tests \
 		ruff check --no-cache --config ruff.toml $(PYTHON_PATHS)
+	$(TEST_COMPOSE) run --build --rm --no-deps -T browser-tests npm run lint
 	bash -n scripts/ms4/check_coverage.sh
 	docker compose config --quiet
 	$(TEST_COMPOSE) config --quiet
 
 fmt:
 	uv tool run ruff==0.17.1 format --no-cache --config ruff.toml $(PYTHON_PATHS)
-	docker/frontend/node_modules/.bin/prettier --write 'services/frontend/**/*.{js,css,html}'
+	docker/frontend/node_modules/.bin/prettier --write 'services/frontend/**/*.{js,css,html}' docker/frontend/eslint.config.cjs
 
 format-check: dirs
 	$(TEST_COMPOSE) run --build --rm --no-deps -T api-tests \
@@ -73,7 +74,10 @@ hooks:
 pre-commit:
 	$(PRE_COMMIT) run --all-files
 
-test: coverage
+test: coverage frontend-unit
+
+frontend-unit: dirs
+	$(TEST_COMPOSE) run --build --rm --no-deps -T browser-tests npm run test:unit
 
 coverage: dirs
 	bash scripts/ms4/check_coverage.sh

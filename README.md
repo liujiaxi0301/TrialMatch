@@ -16,7 +16,8 @@ information. This is a research demo, not a clinical eligibility decision.
 - Fine-tuned index switching and rollback with checkpoint checks and immediate readiness refresh.
 - Data/provenance validation, browser review tests and application design documentation.
 - Separate frontend and API containers, with one-command local startup.
-- Shared Python and frontend formatting, code/config checks and service dependency locks.
+- Python and JavaScript lint, shared formatting checks and service dependency locks.
+- Independent frontend JavaScript unit tests for request handling, evidence rendering and human reviews.
 - GitHub Actions builds changed component images, reuses unchanged images and runs all checks, including the real browser-to-API flow.
 - Backend coverage must reach 50%; test failures also fail CI. Reports are saved as CI artifacts.
 - A container recreation test verifies Chroma persistence.
@@ -44,7 +45,7 @@ training/evaluation. Each Python service has its own Dockerfile and locked depen
 | `services/trial_ingestion/` | ClinicalTrials.gov data and eligibility criteria. |
 | `services/patient_processing/` | Synthea FHIR records converted into patient facts. |
 | `services/rag_workflow/` | Retrieval, criterion assessment and evidence validation. |
-| `services/frontend/` | Static web page, browser tests and the application API adapter. |
+| `services/frontend/` | Static web page, JavaScript unit/browser tests and the application API adapter. |
 | `cloud/`, `docker/` | Training, Vertex pipeline, containers and deployment. |
 | `evaluation/ms3/` | Frozen retrieval and eligibility benchmarks. |
 | `evaluation/ms4/` | Paired quality comparison, protocol and reproducible evidence. |
@@ -68,10 +69,11 @@ credentials. Unsupported or missing information remains UNKNOWN.
 | `make down` | Stop the containers and keep the saved database. |
 | `make reproduce` | Restore raw trials with DVC, rebuild and verify processed files, then start the offline app. |
 | `make hooks` | Install the local pre-commit hook (requires uv). |
-| `make check` | Check code and Python/frontend formatting, then run pytest with coverage. |
+| `make check` | Run lint, format checks, Python coverage and frontend JavaScript unit tests. |
 | `make fmt` | Format maintained Python and frontend source; see development prerequisites below. |
 | `make ci` | Build, repeat pre-commit checks, start the app, verify Chroma persistence and run browser tests (requires uv). |
 | `make coverage` | Run backend/API tests and enforce the 50% coverage gate. |
+| `make frontend-unit` | Run JavaScript unit tests without starting the API or browser. |
 | `make e2e` | Test the running local app in Chromium. Run `make up` first. |
 
 Compose defines four services: `trial-processing`, `rag-api`, `frontend` and `rag-chromadb`.
@@ -277,9 +279,11 @@ make coverage
 ```
 
 For development, install uv and run `make hooks` once per clone. Commits then
-check credentials, configuration, Python formatting and tests. `make fmt` fixes
-formatting; `make pre-commit` checks all tracked files. Tests run through pytest;
-the existing unittest-style test cases remain supported.
+check credentials, configuration, Python/JavaScript lint, formatting and tests.
+`make fmt` fixes formatting; `make pre-commit` checks all tracked files. Python
+tests run through pytest; frontend unit tests use Node's test runner and jsdom.
+ESLint checks all frontend JavaScript, including the unit and browser tests.
+CI uploads the JavaScript JUnit report alongside Python coverage and Playwright reports.
 
 Other module tests and protocols are linked from their READMEs. Local tests and
 HTTP success do not establish clinical accuracy.
