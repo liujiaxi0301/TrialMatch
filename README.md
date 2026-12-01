@@ -4,6 +4,8 @@ Team: **Orange Chicken**.
 
 [API contract](docs/ms4/API_CONTRACT.md) · [Quality comparison](evaluation/ms4/README.md)
 
+MS4 slides: [PowerPoint](docs/ms4/TrialMatch-MS4.pptx) · [Google Slides](https://docs.google.com/presentation/d/14TWtOi_9_TbMdI7WwqRYNEIe5nsN7cjQFqC4sPjfW3U/edit)
+
 TrialMatch uses synthetic patient records to find type 2 diabetes trials and review
 eligibility criteria. Responses include source evidence, screening barriers and missing
 information. This is a research demo, not a clinical eligibility decision.
