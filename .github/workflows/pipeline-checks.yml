@@ -3,7 +3,9 @@ name: TrialMatch checks
 on:
   pull_request:
   push:
+    branches-ignore: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -18,17 +20,12 @@ jobs:
     timeout-minutes: 30
     env:
       COMPOSE_PROJECT_NAME: trialmatch-ci
-      COVERAGE_MIN: "50"
+      COVERAGE_MIN: "70"
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Set up uv for pre-commit
-        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
-        with:
-          version: "0.13.1"
-          python-version: "3.12"
       - name: Prepare report and image directories
         run: |
           make dirs
@@ -89,14 +86,9 @@ jobs:
           docker compose build rag-chromadb
           docker save --output "$RUNNER_TEMP/trialmatch-images/chroma.tar" trialmatch-ci-rag-chromadb
 
-      - name: Check credentials, configuration and service dependency locks
-        env:
-          # The application hook is executed explicitly in the steps below,
-          # without its local --build commands rebuilding cached images.
-          SKIP: application-checks
+      - name: Validate Compose configuration and shell entry points
         run: |
-          make pre-commit
-          bash -n scripts/ms4/check_coverage.sh
+          bash -n scripts/ms4/check_coverage.sh cloud/deploy.sh cloud/setup.sh
           docker compose -f docker-compose.yml -f docker-compose.test.yml config --quiet
       - name: Check Python lint and formatting
         run: |
@@ -111,6 +103,8 @@ jobs:
           docker compose run --rm --no-deps -T frontend nginx -t
       - name: Test frontend JavaScript units without backend services
         run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests npm run test:unit
+      - name: Test trial parsing and normalization in the processing container
+        run: docker compose run --rm --no-deps -T -v "$PWD/services/trial_ingestion/tests:/app/services/trial_ingestion/tests:ro" trial-processing python -m unittest discover -s services/trial_ingestion/tests -v
       - name: Test trial processing against the committed snapshot
         run: docker compose run --rm --no-deps -T trial-processing
       - name: Check Chroma startup and heartbeat
@@ -121,6 +115,13 @@ jobs:
         run: docker compose up --no-build --remove-orphans --wait --wait-timeout 180 -d
       - name: Test Chroma persistence, index switching and rollback
         run: make system-test
+      - name: Test the exposed HTTP API on every push and pull request
+        run: |
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -v "$PWD/scripts:/app/scripts:ro" -v "$PWD/artifacts/ms4:/app/artifacts/ms4" \
+            trialmatch-ci-api-tests python scripts/verify_api.py \
+            --base-url http://127.0.0.1:8080 --output artifacts/ms4/http-api.json \
+            --screen --require-operations
       - name: Test browser flows through the actual frontend and API
         run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests
       - name: Collect service status and logs
@@ -141,89 +142,72 @@ jobs:
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.test.yml down --volumes --remove-orphans
 
-  pipeline:
+  deployment:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      TRIALMATCH_MODE: offline
-      ANONYMIZED_TELEMETRY: "False"
+    timeout-minutes: 20
     steps:
-      - name: Check out source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Check deployment tooling without cloud credentials
+        run: bash deployment/docker-shell.sh bash deployment/scripts/check.sh
+      - name: Check credentials, configuration and locked dependencies inside the tooling container
+        run: |
+          bash deployment/docker-shell.sh bash -c '
+            set -euo pipefail
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=/workspace
+            SKIP=application-checks,locked-dependencies uv tool run pre-commit==4.3.0 run --all-files
+            for project_file in docker/*/pyproject.toml deployment/pyproject.toml; do
+              env -u UV_PYTHON uv lock --check --project "${project_file%/*}" || exit 1
+            done
+          '
 
-      - name: Set up uv and Python
-        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-        with:
-          version: "0.13.1"
-          python-version: "3.12"
-          enable-cache: true
-          cache-dependency-glob: docker/workflow/uv.lock
-
-      - name: Install the workflow's locked dependencies
-        run: uv sync --project docker/workflow --locked --python 3.12
-
-      - name: Lint pipeline code and tests
-        run: uv tool run ruff==0.17.1 check --select E4,E7,E9,F cloud/pipeline.py cloud/tasks.py cloud/release.py cloud/eligibility.py cloud/train.py cloud/training_inputs.py cloud/finetuned_retrieval.py cloud/retrieval_evaluation.py cloud/tests
-
-      - name: Check deployment script syntax
-        run: bash -n cloud/deploy.sh cloud/setup.sh
-
-      - name: Validate the committed data snapshot
-        run: docker/workflow/.venv/bin/python prepare_data.py
-
-      - name: Test patient normalization and source provenance
-        run: docker/workflow/.venv/bin/python -m pytest -ra --import-mode=importlib services/patient_processing/tests
-
-      - name: Run pipeline regression tests
-        run: >-
-          docker/workflow/.venv/bin/python -m pytest -ra --import-mode=importlib
-          cloud/tests --ignore=cloud/tests/test_retrieval_runtime.py
-          -k "not PoolingTests"
-
-      - name: Check the frozen eligibility evaluator without model calls
-        run: docker/workflow/.venv/bin/python -m pytest -ra --import-mode=importlib evaluation/ms3/eligibility/tests
-
-      - name: Check the frozen retrieval evaluation without model calls
-        run: docker/workflow/.venv/bin/python -m pytest -ra --import-mode=importlib evaluation/ms3/retrieval/tests
-
-      - name: Compile the pipeline without submitting a cloud job
-        run: >-
-          docker/workflow/.venv/bin/python -m cloud.pipeline
-          --project=trialmatch-ci
-          --region=us-east1
-          --bucket=trialmatch-ci-data
-          --image=example/workflow:ci
-          --release=gs://trialmatch-ci-data/releases/fixed/release.json
-          --compile-only
-
-  retrieval-runtime:
+  ml-containers:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      HF_HUB_OFFLINE: "1"
-      TRANSFORMERS_OFFLINE: "1"
-      ANONYMIZED_TELEMETRY: "False"
-      EMBEDDING_DEVICE: cpu
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: workflow
+            tests: cloud/tests services/patient_processing/tests evaluation/ms3/eligibility/tests evaluation/ms3/retrieval/tests
+            exclude: --ignore=cloud/tests/test_retrieval_runtime.py
+          - component: trainer
+            tests: cloud/tests/test_train.py cloud/tests/test_training_inputs.py
+            exclude: ''
+          - component: retrieval
+            tests: cloud/tests/test_finetuned_retrieval.py cloud/tests/test_retrieval_runtime.py cloud/tests/test_train.py::PoolingTests evaluation/retrieval/test_benchmark.py
+            exclude: ''
     steps:
-      - name: Check out source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Set up uv and Python
-        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
-        with:
-          version: "0.13.1"
-          python-version: "3.12"
-          enable-cache: true
-          cache-dependency-glob: docker/retrieval/uv.lock
-      - name: Install locked retrieval dependencies
-        run: uv sync --project docker/retrieval --locked --python 3.12
-      - name: Exercise ranking interfaces and CPU checkpoint loading offline
-        run: >-
-          docker/retrieval/.venv/bin/python -m pytest -ra --import-mode=importlib
-          cloud/tests/test_finetuned_retrieval.py cloud/tests/test_retrieval_runtime.py
-          cloud/tests/test_train.py::PoolingTests
-      - name: Test retrieval metrics and rank fusion
-        run: docker/retrieval/.venv/bin/python -m pytest -ra --import-mode=importlib evaluation/retrieval/test_benchmark.py
+      - name: Make room for the Vertex GPU base on this disposable runner
+        if: matrix.component == 'trainer'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Build the component's isolated test image
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: docker build --target test -f "docker/$COMPONENT/Dockerfile" -t "trialmatch-$COMPONENT-tests" .
+      - name: Run unit tests in that component's actual environment
+        env:
+          COMPONENT: ${{ matrix.component }}
+          TEST_FILES: ${{ matrix.tests }}
+          EXCLUDE: ${{ matrix.exclude }}
+        run: |
+          read -r -a tests <<< "$TEST_FILES"
+          args=()
+          if [[ "$COMPONENT" == workflow ]]; then args+=("$EXCLUDE" -k 'not PoolingTests'); fi
+          docker run --rm -v "$PWD:/app" -w /app \
+            -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e TRIALMATCH_MODE=offline \
+            -e ANONYMIZED_TELEMETRY=False -e EMBEDDING_DEVICE=cpu \
+            "trialmatch-$COMPONENT-tests" python -m pytest -ra --import-mode=importlib "${tests[@]}" "${args[@]}"
+      - name: Validate the data snapshot and compile the workflow without cloud credentials
+        if: matrix.component == 'workflow'
+        run: |
+          docker run --rm -v "$PWD:/app" -w /app trialmatch-workflow-tests bash -c '
+            python prepare_data.py &&
+            python -m cloud.pipeline --project=trialmatch-ci --region=us-east1 \
+              --bucket=trialmatch-ci-data --image=example/workflow:ci \
+              --release=gs://trialmatch-ci-data/releases/fixed/release.json --compile-only
+          '

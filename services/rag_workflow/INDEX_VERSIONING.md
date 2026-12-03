@@ -202,6 +202,12 @@ The **active** encoder is runtime state, stored beside that backend's readiness 
 
 ## 9. Switch runbook
 
+MS5 GKE pods take their active encoder from `FINETUNED_ENCODER_FILE`, an immutable
+ConfigMap that takes precedence over the local selection record. Update that
+deployment through the [gated release scripts](../../docs/ms5/DEPLOYMENT.md),
+which prepare the new index before rolling out the pods. The CLI runbook below
+applies to local/Compose selection records.
+
 Run from the repository root while the stack is running (`make up` or `make live`). The same
 CLI arguments apply to an embedded database.
 

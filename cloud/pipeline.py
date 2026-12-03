@@ -71,7 +71,13 @@ def main():
     parser.add_argument(
         "--eligibility-model", help="Gemini model for eligibility (default: gemini-3.1-flash-lite)"
     )
+    parser.add_argument(
+        "--model-gate", action="store_true", help="Require the MS5 model release thresholds"
+    )
     args = parser.parse_args()
+    Path("artifacts/cloud/model_approval_uri.txt").unlink(missing_ok=True)
+    if args.model_gate and not args.trainer_image:
+        parser.error("--model-gate requires --trainer-image")
     target = Path("artifacts/cloud/pipeline.yaml")
     target.parent.mkdir(parents=True, exist_ok=True)
     if not args.compile_only:
@@ -263,6 +269,31 @@ def main():
             ],
         )
 
+    @dsl.container_component
+    def validate_model(
+        report: dsl.Input[dsl.Artifact],
+        training: dsl.Input[dsl.Artifact],
+        approval: dsl.Output[dsl.Artifact],
+    ):
+        return dsl.ContainerSpec(
+            image=args.image,
+            command=["python", "-m", "cloud.model_gate"],
+            args=[
+                "--report",
+                report.uri,
+                "--training",
+                training.uri,
+                "--output",
+                approval.uri,
+                "--trainer-image",
+                args.trainer_image or "",
+                "--batch-size",
+                str(args.trainer_batch_size),
+                "--expected-pairs",
+                json.dumps(expected_pairs, sort_keys=True),
+            ],
+        )
+
     @dsl.pipeline(name="trialmatch-data-pipeline")
     def pipeline(release: str):
         raw = fetch_raw(release=release).set_cpu_limit("1").set_memory_limit("2Gi")
@@ -285,6 +316,10 @@ def main():
                 .set_accelerator_type("NVIDIA_TESLA_T4")
                 .set_accelerator_limit(1)
             )
+            if args.model_gate:
+                validate_model(
+                    report=checked.outputs["report"], training=trained_task.outputs["training"]
+                ).set_cpu_limit("1").set_memory_limit("2Gi")
             if args.finetuned_retrieval_image:
                 ranked_task = (
                     retrieve_finetuned(
@@ -406,6 +441,15 @@ def main():
         retrieval_evaluation.read_verified_results(
             scoring_manifest, expected_scoring, scoring_uri, expected_metrics
         )
+    if args.model_gate:
+        approved = next(task for task in job.task_details if task.task_name == "validate-model")
+        approval_uri = approved.outputs["approval"].artifacts[0].uri.rstrip("/")
+        decision = json.loads(blob(approval_uri + "/model_decision.json").download_as_bytes())
+        if decision["status"] != "PASSED" or decision[
+            "training_manifest_sha256"
+        ] != finetuned_retrieval.sha256(training_bytes):
+            raise RuntimeError("Model approval does not match this training run")
+        (target.parent / "model_approval_uri.txt").write_text(approval_uri + "\n")
     evaluation_manifest = None
     if args.eligibility:
         evaluated = next(

@@ -1,0 +1,7 @@
+config:
+  gcp:project: trialmatch-ac215-yixiao
+  gcp:region: us-east1
+  gcp:zone: us-east1-b
+  trialmatch-ms5:nodeCount: "1"
+  trialmatch-ms5:machineType: e2-standard-4
+encryptionsalt: v1:E28Wip6HCqU=:v1:EnCDZyb1AfzFmQPV:xvmvgiPTB4D8oiBNCKtZj2exTsoIBg==

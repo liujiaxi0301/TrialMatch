@@ -8,10 +8,12 @@ Single writer, as for build-index and restore-index: there is no distributed loc
 """
 
 import math
+import os
 
 from . import encoders as catalog
 from .embedding_providers import create_embedding_provider, resolve_checkpoint
 from .encoders import (
+    active_encoder,
     apply_encoder,
     encoder,
     load_selection,
@@ -168,29 +170,34 @@ def rollback_encoder(settings, store, manifest, *, allow_unevaluated=False) -> d
 
 def selection_status(settings, store, manifest) -> dict:
     """Which encoder serves this backend, and whether the previous one could be rolled back to."""
-    current = load_selection(settings)
-    active = current["active"] if current else catalog.DEFAULT_FINETUNED
+    configured = bool(os.environ.get("FINETUNED_ENCODER_FILE"))
+    current = None if configured else load_selection(settings)
+    active = (
+        active_encoder(settings)
+        if configured
+        else catalog.ENCODERS[current["active"] if current else catalog.DEFAULT_FINETUNED]
+    )
     previous = current["previous"] if current else None
 
-    def describe(name):
-        index = VectorIndex(apply_encoder(settings, catalog.ENCODERS[name]), store, manifest)
+    def describe(entry):
+        index = VectorIndex(apply_encoder(settings, entry), store, manifest)
         try:
             index.verify()
             ready = "VERIFIED"
         except ProviderError as exc:
             ready = exc.code
         return {
-            "name": name,
-            "evaluated": catalog.ENCODERS[name].evaluated,
-            "checkpoint_sha256": catalog.ENCODERS[name].checkpoint_sha256,
+            "name": entry.name,
+            "evaluated": entry.evaluated,
+            "checkpoint_sha256": entry.checkpoint_sha256,
             "index_version": index.version,
             "index_status": ready,
         }
 
     return {
-        "source": "record" if current else "default",
-        "selection_record": str(selection_path(settings)),
+        "source": "manifest" if configured else "record" if current else "default",
+        "selection_record": None if configured else str(selection_path(settings)),
         "activated_at": current["activated_at"] if current else None,
         "active": describe(active),
-        "previous": describe(previous) if previous else None,
+        "previous": describe(catalog.ENCODERS[previous]) if previous else None,
     }

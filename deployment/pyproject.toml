@@ -1,0 +1,11 @@
+[project]
+name = "trialmatch-deployment"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = ["pulumi==3.272.0", "pulumi-gcp==10.2.0", "PyYAML==6.0.3", "pip==25.3"]
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "ruff==0.17.3"]
+
+[tool.uv]
+package = false

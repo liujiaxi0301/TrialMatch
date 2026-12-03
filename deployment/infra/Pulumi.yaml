@@ -1,0 +1,7 @@
+name: trialmatch-ms5
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: /opt/venv
+description: TrialMatch GKE infrastructure (AC215 L19/L20/L22)

@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  annotations:
+    iam.gke.io/gcp-service-account: trialmatch-api@trialmatch-ac215-yixiao.iam.gserviceaccount.com
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-api
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: rag-api}
+  template:
+    metadata:
+      labels: {app: rag-api}
+    spec:
+      serviceAccountName: api
+      terminationGracePeriodSeconds: 330
+      containers:
+        - name: api
+          image: trialmatch-api
+          command: [python, -m, cloud.tasks, serve]
+          ports: [{containerPort: 8080}]
+          envFrom: [{configMapRef: {name: api-config}}]
+          env:
+            - {name: FINETUNED_ENCODER_FILE, value: /model/encoder.json}
+          volumeMounts:
+            - {name: encoder, mountPath: /model, readOnly: true}
+          resources:
+            requests: {cpu: '1', memory: 3Gi}
+            limits: {cpu: '2', memory: 4Gi}
+          startupProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: {path: /ready, port: 8080}
+            periodSeconds: 15
+            timeoutSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 30
+            timeoutSeconds: 5
+          lifecycle:
+            preStop:
+              exec: {command: [python, -c, 'import time; time.sleep(15)']}
+      volumes:
+        - name: encoder
+          configMap: {name: encoder-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-api
+spec:
+  selector: {app: rag-api}
+  ports: [{port: 8080, targetPort: 8080}]

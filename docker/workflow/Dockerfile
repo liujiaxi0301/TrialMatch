@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-bookworm AS base
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/.venv PATH="/.venv/bin:$PATH"
 ENV OPENSSL_armcap=0
@@ -7,7 +7,7 @@ COPY docker/workflow/pyproject.toml docker/workflow/uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
 COPY cloud/__init__.py cloud/tasks.py cloud/pipeline.py cloud/release.py ./cloud/
 COPY cloud/eligibility.py ./cloud/
-COPY cloud/training_inputs.py ./cloud/
+COPY cloud/training_inputs.py cloud/model_gate.py ./cloud/
 COPY cloud/finetuned_retrieval.py ./cloud/
 COPY cloud/retrieval_evaluation.py cloud/retrieval_benchmark.json ./cloud/
 COPY cloud/train_pairs.py cloud/train_pairs_llm.py ./cloud/
@@ -28,3 +28,10 @@ RUN python -m cloud.retrieval_evaluation --help \
 ARG SOURCE_COMMIT
 ENV SOURCE_COMMIT=$SOURCE_COMMIT
 CMD ["python", "-m", "cloud.pipeline", "--help"]
+
+FROM base AS test
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+RUN uv sync --frozen --no-cache
+
+FROM base AS runtime

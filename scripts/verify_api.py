@@ -16,7 +16,15 @@ class NoRedirect(HTTPRedirectHandler):
         return None  # An IAP login redirect is not a successful API response.
 
 
-def verify(base_url, *, token=None, timeout=180, screen=False, require_operations=False):
+def verify(
+    base_url,
+    *,
+    token=None,
+    timeout=180,
+    screen=False,
+    require_operations=False,
+    retrieval_model=None,
+):
     parsed = urlsplit(base_url)
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise ValueError("Use an origin URL without credentials, query or fragment")
@@ -100,6 +108,7 @@ def verify(base_url, *, token=None, timeout=180, screen=False, require_operation
                 "patient_id": "060e72d3-912e-55cd-0c92-5faa6cb7a6db",
                 "question": "Which type 2 diabetes trials may suit this patient, and what information needs review?",
                 "top_k": 1,
+                **({"retrieval_model": retrieval_model} if retrieval_model else {}),
             },
         )
         results[-1]["result_status"] = (
@@ -120,6 +129,7 @@ def verify(base_url, *, token=None, timeout=180, screen=False, require_operation
         "operations_present": operations_present,
         "scope": "HTTP integration, not clinical accuracy; no authentication material saved",
         "screening_requested": screen,
+        "retrieval_model": retrieval_model,
         "checks": results,
         "passed": all(row["passed"] for row in results),
     }
@@ -154,6 +164,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--screen", action="store_true", help="Opt in to one real screening call")
     parser.add_argument("--require-operations", action="store_true")
+    parser.add_argument("--retrieval-model", choices=["gemini", "finetuned"])
     parser.add_argument(
         "--token-stdin", action="store_true", help="Read token privately from stdin"
     )
@@ -168,6 +179,7 @@ def main():
         timeout=args.timeout,
         screen=args.screen,
         require_operations=args.require_operations,
+        retrieval_model=args.retrieval_model,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

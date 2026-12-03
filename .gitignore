@@ -45,3 +45,7 @@ GEMINI.md
 .claude/
 .codex/
 .cursor/
+
+# Deployment tool state (cloud state is in GCS)
+.local/
+.pulumi/

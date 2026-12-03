@@ -1,0 +1,28 @@
+{
+  "status": "PASSED",
+  "scope": "Held-out training trials; not clinical validation or an unseen retrieval benchmark.",
+  "thresholds": {
+    "recall_at_10": 0.75,
+    "mrr_at_10": 0.45,
+    "max_loss": 1.2,
+    "min_queries": 50
+  },
+  "metrics": {
+    "val/recall@10": 0.9006410256410257,
+    "val/mrr@10": 0.5480082417582418,
+    "val/loss": 1.0650382765303672
+  },
+  "checks": {
+    "recall_floor": true,
+    "mrr_floor": true,
+    "loss_ceiling": true,
+    "sample_size": true,
+    "same_validation_pool": true,
+    "recall_not_worse_than_frozen": true,
+    "mrr_not_worse_than_frozen": true,
+    "loss_not_worse_than_frozen": true,
+    "benchmark_trials_excluded": true
+  },
+  "training_manifest_uri": "gs://trialmatch-ac215-yixiao-ms3/pipelines/15733748057/trialmatch-data-pipeline-20261203070106/train-encoder_1035196863340347392/training/training_manifest.json",
+  "training_manifest_sha256": "e9deee12ec6685d835018128c20195c36a41666606d90b68ce145a52aea8d3e3"
+}

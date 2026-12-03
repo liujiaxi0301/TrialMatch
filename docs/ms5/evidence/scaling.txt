@@ -1,0 +1,27 @@
+
+2026-12-03T08:06:15Z: replicas=1
+deployment.apps/rag-api scaled
+deployment "rag-api" successfully rolled out
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+rag-api   1/1     1            1           74m
+NAME                       READY   STATUS    RESTARTS   AGE    IP            NODE                                           NOMINATED NODE   READINESS GATES
+rag-api-7466b78cf6-krmkp   1/1     Running   0          117s   10.232.0.21   gke-trialmatch-ms5-application-1aa8f406-n25b   <none>           <none>
+
+2026-12-03T08:06:16Z: replicas=2
+deployment.apps/rag-api scaled
+Waiting for deployment "rag-api" rollout to finish: 1 of 2 updated replicas are available...
+deployment "rag-api" successfully rolled out
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+rag-api   2/2     2            2           75m
+NAME                       READY   STATUS    RESTARTS   AGE     IP            NODE                                           NOMINATED NODE   READINESS GATES
+rag-api-7466b78cf6-hxfkr   1/1     Running   0          34s     10.232.0.22   gke-trialmatch-ms5-application-1aa8f406-n25b   <none>           <none>
+rag-api-7466b78cf6-krmkp   1/1     Running   0          2m31s   10.232.0.21   gke-trialmatch-ms5-application-1aa8f406-n25b   <none>           <none>
+
+2026-12-03T08:06:50Z: replicas=1
+deployment.apps/rag-api scaled
+deployment "rag-api" successfully rolled out
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+rag-api   1/1     1            1           75m
+NAME                       READY   STATUS        RESTARTS   AGE     IP            NODE                                           NOMINATED NODE   READINESS GATES
+rag-api-7466b78cf6-hxfkr   1/1     Terminating   0          35s     10.232.0.22   gke-trialmatch-ms5-application-1aa8f406-n25b   <none>           <none>
+rag-api-7466b78cf6-krmkp   1/1     Running       0          2m32s   10.232.0.21   gke-trialmatch-ms5-application-1aa8f406-n25b   <none>           <none>

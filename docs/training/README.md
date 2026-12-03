@@ -1,7 +1,12 @@
 # Serving encoder and training
 
-The app's fine-tuned retrieval option uses the evaluated checkpoint
-`train-20261110-t4-r3`, not the last model produced by any later pipeline.
+The local default and original Cloud Run deployment use the evaluated checkpoint
+`train-20261110-t4-r3`. The MS5 GKE deployment reads its encoder from an immutable
+release manifest and promotes new checkpoints only after the
+[model gate and deployment checks](../ms5/DEPLOYMENT.md#automated-ml-release) pass.
+See [MS5 validation](../ms5/VALIDATION.md) for the deployed release evidence.
+
+The baseline below remains available for reproduction and rollback.
 [training_manifest.json](training_manifest.json) preserves its original model
 files, hashes, training inputs, configuration, image digest and W&B run.
 

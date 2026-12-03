@@ -1,0 +1,27 @@
+{
+  "checked_at": "2026-12-03T08:07:05.163178+00:00",
+  "base_url": "http://8.233.3.109",
+  "page_passed": true,
+  "scope": "Public Gateway HTTP checks with the committed Synthea demo patient after the approved MS5 model deployment; not browser interaction or accuracy evaluation.",
+  "checks": [
+    {
+      "model": "gemini",
+      "http_status": 200,
+      "request_id": "0ac8480ea5994e1aa0fdf9800350ca36",
+      "result_status": "OK",
+      "candidate_count": 1,
+      "latency_seconds": 1.5,
+      "passed": true
+    },
+    {
+      "model": "finetuned",
+      "http_status": 200,
+      "request_id": "a358ab6b56ea41c28408dd44bd26371f",
+      "result_status": "OK",
+      "candidate_count": 1,
+      "latency_seconds": 1.68,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

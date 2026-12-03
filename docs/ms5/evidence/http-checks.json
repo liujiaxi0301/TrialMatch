@@ -1,0 +1,150 @@
+[
+  {
+    "checked_at": "2026-12-03T08:05:06.595538+00:00",
+    "mode": "live",
+    "retrieval_model": "gemini",
+    "passed": true,
+    "checks": [
+      {
+        "path": "/health",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "741bbfc837424f27ae339d1d7f6fd01a",
+        "passed": true,
+        "latency_ms": 118.89
+      },
+      {
+        "path": "/patients",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "f4509da754cb4304afb4641973908349",
+        "passed": true,
+        "latency_ms": 118.96
+      },
+      {
+        "path": "/openapi.json",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "f8f287213e574c26a27144cf93a5d511",
+        "passed": true,
+        "latency_ms": 124.31
+      },
+      {
+        "path": "/screen",
+        "expected_status": 422,
+        "status_code": 422,
+        "request_id": "dd8da93e7b994a31934a57e66fddaff3",
+        "passed": true,
+        "latency_ms": 124.59
+      },
+      {
+        "path": "/screen",
+        "expected_status": 404,
+        "status_code": 404,
+        "request_id": "c505a9034558419cb075ad8427e46b52",
+        "passed": true,
+        "latency_ms": 122.44
+      },
+      {
+        "path": "/screen",
+        "expected_status": 422,
+        "status_code": 422,
+        "request_id": "6456b9f1d33d497a8775c2be1733b5c6",
+        "passed": true,
+        "latency_ms": 117.67
+      },
+      {
+        "path": "/ready",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "9b21ab1f11f846058d4635bfb3912159",
+        "passed": true,
+        "latency_ms": 119.94
+      },
+      {
+        "path": "/screen",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "379dd5301c4e4dfa8812817fadaa71bc",
+        "passed": true,
+        "latency_ms": 10141.69,
+        "result_status": "OK"
+      }
+    ],
+    "scope": "HTTP integration, not clinical accuracy; no authentication material saved"
+  },
+  {
+    "checked_at": "2026-12-03T08:05:45.431587+00:00",
+    "mode": "live",
+    "retrieval_model": "finetuned",
+    "passed": true,
+    "checks": [
+      {
+        "path": "/health",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "cb7254b42c184de680f43e75a46c2315",
+        "passed": true,
+        "latency_ms": 114.19
+      },
+      {
+        "path": "/patients",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "2e691a9f3f6841f9b0fc9ac1567ef9ff",
+        "passed": true,
+        "latency_ms": 115.97
+      },
+      {
+        "path": "/openapi.json",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "dbe3c4027d084c3fa2feda8b3298ba12",
+        "passed": true,
+        "latency_ms": 186.89
+      },
+      {
+        "path": "/screen",
+        "expected_status": 422,
+        "status_code": 422,
+        "request_id": "966e662430d94568902519287b0d0139",
+        "passed": true,
+        "latency_ms": 117.83
+      },
+      {
+        "path": "/screen",
+        "expected_status": 404,
+        "status_code": 404,
+        "request_id": "115071479c724a9781b4871c5563c8bb",
+        "passed": true,
+        "latency_ms": 115.5
+      },
+      {
+        "path": "/screen",
+        "expected_status": 422,
+        "status_code": 422,
+        "request_id": "6169047acde94d01aefb4047ee602b95",
+        "passed": true,
+        "latency_ms": 125.82
+      },
+      {
+        "path": "/ready",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "de936e893cf44fcb8570ac7d0f597ad7",
+        "passed": true,
+        "latency_ms": 120.45
+      },
+      {
+        "path": "/screen",
+        "expected_status": 200,
+        "status_code": 200,
+        "request_id": "3f948ef659104d1eb9b725f9ca29b094",
+        "passed": true,
+        "latency_ms": 37848.9,
+        "result_status": "OK"
+      }
+    ],
+    "scope": "HTTP integration, not clinical accuracy; no authentication material saved"
+  }
+]

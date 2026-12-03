@@ -227,7 +227,7 @@ def retrieve(source, output):
     )
 
 
-def serve():
+def prepare():
     download_release(os.environ["RELEASE_URI"])
     from services.rag_workflow.config import Settings
     from services.rag_workflow.data import DataStore
@@ -244,9 +244,10 @@ def serve():
         index = VectorIndex(trained, data, data.manifest())
         snapshot = trained.artifacts / "finetuned-index.json"
         # Save beside the model directory so it never changes the checkpoint digest.
-        remote = blob(
-            f"{trained.embedding_checkpoint.rsplit('/', 1)[0]}/indexes/{index.version}.json"
+        prefix = os.environ.get(
+            "INDEX_SNAPSHOT_PREFIX", f"{trained.embedding_checkpoint.rsplit('/', 1)[0]}/indexes"
         )
+        remote = blob(f"{prefix.rstrip('/')}/{index.version}.json")
         if remote.exists():
             snapshot.parent.mkdir(parents=True, exist_ok=True)
             remote.download_to_filename(snapshot)
@@ -261,6 +262,10 @@ def serve():
             index.export(snapshot)
             remote.upload_from_filename(snapshot, if_generation_match=0)
         log("cloud_index_ready", collection=status["collection"], vectors=status["vector_count"])
+
+
+def serve():
+    prepare()
     os.execvp(
         sys.executable,
         [
@@ -279,7 +284,8 @@ def serve():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=["publish", "fetch", "process", "validate", "retrieve", "serve"]
+        "action",
+        choices=["publish", "fetch", "process", "validate", "retrieve", "prepare", "serve"],
     )
     parser.add_argument("--source")
     parser.add_argument("--output")
@@ -288,6 +294,8 @@ def main():
     args = parser.parse_args()
     if args.action == "serve":
         serve()
+    elif args.action == "prepare":
+        prepare()
     elif args.action == "publish":
         hashes = None
         if args.release_target:

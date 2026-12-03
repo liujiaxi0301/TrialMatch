@@ -1,0 +1,74 @@
+name: TrialMatch release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      retrain:
+        description: Train and validate a new encoder before deployment
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: trialmatch-production
+  cancel-in-progress: false
+jobs:
+  checks:
+    uses: ./.github/workflows/pipeline-checks.yml
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select app deployment or automatic ML update
+        id: mode
+        env:
+          BEFORE: ${{ github.event.before }}
+          RETRAIN: ${{ inputs.retrain }}
+        run: |
+          mode=app
+          if [[ "$RETRAIN" == true ]]; then
+            mode=retrain
+          elif [[ -n "$BEFORE" && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- prepare_data.py cloud evaluation services/trial_ingestion services/patient_processing services/rag_workflow docker/trainer docker/workflow docker/retrieval)
+            if [[ -n "$changed" ]]; then
+              mode=retrain
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - name: Prepare deployment credentials
+        env:
+          DEPLOY_CREDENTIALS: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}
+        run: |
+          test -n "$DEPLOY_CREDENTIALS"
+          umask 077
+          printf '%s' "$DEPLOY_CREDENTIALS" > "$RUNNER_TEMP/gcp.json"
+      - name: Deploy through the same container and scripts as local development
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp.json
+          SOURCE_COMMIT: ${{ github.sha }}
+          RELEASE_MODE: ${{ steps.mode.outputs.mode }}
+        run: bash deployment/docker-shell.sh bash deployment/scripts/release.sh "$RELEASE_MODE"
+      - name: Save deployment and model decisions
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ms5-release-evidence
+          path: |
+            artifacts/deployment/*.image
+            artifacts/deployment/source-version.txt
+            artifacts/deployment/model-decision.json
+            artifacts/deployment/candidate.json
+            artifacts/deployment/prepare.log
+            artifacts/deployment/http-*.json
+            artifacts/cloud/pipeline_job.txt
+          if-no-files-found: warn
+      - name: Remove local credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/gcp.json"

@@ -1,0 +1,58 @@
+{
+  "verified_at": "2026-12-03T08:08:03.245576+00:00",
+  "pipeline_job": "projects/15733748057/locations/us-east1/pipelineJobs/trialmatch-data-pipeline-20261203070106",
+  "pipeline_status": "SUCCEEDED",
+  "model_decision": "model-decision.json",
+  "training_manifest_uri": "gs://trialmatch-ac215-yixiao-ms3/pipelines/15733748057/trialmatch-data-pipeline-20261203070106/train-encoder_1035196863340347392/training/training_manifest.json",
+  "training_manifest_sha256": "e9deee12ec6685d835018128c20195c36a41666606d90b68ce145a52aea8d3e3",
+  "training_source": {
+    "cloud_build_id": "973c052b-cfb4-4938-97d7-2eb6e89b57d9",
+    "source_archive": {
+      "storageSource": {
+        "bucket": "trialmatch-ac215-yixiao-ms3",
+        "generation": "1796280695590637",
+        "object": "builds/source/1796280694.038603-8c9bedc9dcf24f9cb748d2f40769ca73.tgz"
+      }
+    },
+    "note": "Built from an uncommitted worktree based on 2889ec44b54c5c94bab3a86c714936adf7e5decf. Image digest and archived build source identify the executed code; that Git base alone does not."
+  },
+  "images": {
+    "api": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-api@sha256:9b4e166302ca1e9776b8faf2440e006f8ae500174795ff8de9deff16fe20da72",
+    "frontend": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-frontend@sha256:66162a5804d4e8f02ca49d1cafa9d689ddfa7f81ba4caab5b9326a2d52320561",
+    "chroma": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-chroma@sha256:edfdda1cd230fa8fdc793a1aba45d6aa8d078eb1586cea879313f9af7f500c67",
+    "workflow": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-workflow@sha256:4822be41ec9e5f13873d453dd17e096521e895cf6f249104234259d87821a1b2",
+    "trainer": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-trainer@sha256:b3804c5a5f335c79437716b06af8e9be0e38dcee3830427e2e0e950860dd9f79"
+  },
+  "active_release_uri": "gs://trialmatch-ac215-yixiao-ms3/ms5/active-release.json",
+  "active_pointer_matches_verified_candidate": true,
+  "release": {
+    "release_uri": "gs://trialmatch-ac215-yixiao-ms3/pipelines/15733748057/trialmatch-data-pipeline-20261203070106/process-trials_8529186643284852736/processed/release.json",
+    "encoder": {
+      "name": "306a2de096a0408e961a",
+      "checkpoint": "gs://trialmatch-ac215-yixiao-ms3/pipelines/15733748057/trialmatch-data-pipeline-20261203070106/train-encoder_1035196863340347392/training/model",
+      "checkpoint_sha256": "306a2de096a0408e961a0e31c229eb222962a1e0bdcdcc6f5b05033d63307a7b",
+      "base_model": "thomas-sounack/BioClinical-ModernBERT-base",
+      "revision": "c3648aa87af95837c809e6f0c5f85d08160db437",
+      "dimension": 768,
+      "max_tokens": 2048,
+      "evaluated": true,
+      "note": "Passed the MS5 internal validation gate; see model_decision.json."
+    },
+    "approval_uri": "gs://trialmatch-ac215-yixiao-ms3/pipelines/15733748057/trialmatch-data-pipeline-20261203070106/validate-model_5646882881767735296/approval"
+  },
+  "deployed_encoder": {
+    "name": "306a2de096a0408e961a",
+    "evaluated": true,
+    "checkpoint_sha256": "306a2de096a0408e961a0e31c229eb222962a1e0bdcdcc6f5b05033d63307a7b",
+    "index_version": "22fde00df0176a026fbb",
+    "index_status": "VERIFIED"
+  },
+  "replica_counts_verified": [
+    1,
+    2,
+    1
+  ],
+  "live_http_checks": "http-checks.json",
+  "public_gateway_checks": "public-http.json",
+  "remote_github_actions_verified": false
+}

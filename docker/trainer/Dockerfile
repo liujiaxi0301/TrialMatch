@@ -1,7 +1,7 @@
 # Vertex AI prebuilt PyTorch 2.4 GPU training image (Python 3.10, CUDA 12), the newest
 # PyTorch GPU base Vertex publishes; pinned by digest so the base cannot move.
 # Resolved from us-docker.pkg.dev/vertex-ai/training/pytorch-gpu.2-4.py310:latest on 2026-11-10.
-FROM us-docker.pkg.dev/vertex-ai/training/pytorch-gpu.2-4.py310@sha256:db53e742b58d126fae7ca6fdb62997d71acdb1e0d13df5e267fa633f9c2fc40f
+FROM us-docker.pkg.dev/vertex-ai/training/pytorch-gpu.2-4.py310@sha256:db53e742b58d126fae7ca6fdb62997d71acdb1e0d13df5e267fa633f9c2fc40f AS base
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 HF_HOME=/tmp/huggingface WANDB_DIR=/tmp
 COPY docker/trainer/pyproject.toml docker/trainer/uv.lock /tmp/trainer/
@@ -20,3 +20,10 @@ ENV SOURCE_VERSION=$SOURCE_VERSION
 # The base image's entrypoint wraps commands for the legacy prebuilt-training flow.
 ENTRYPOINT []
 CMD ["python", "-m", "cloud.train", "--help"]
+
+FROM base AS test
+RUN uv export --project /tmp/trainer --frozen --no-emit-project \
+       --format requirements-txt -o /tmp/trainer/tests.txt \
+    && python -m pip install --no-cache-dir --require-hashes -r /tmp/trainer/tests.txt
+
+FROM base AS runtime

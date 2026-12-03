@@ -10,6 +10,22 @@ TrialMatch uses synthetic patient records to find type 2 diabetes trials and rev
 eligibility criteria. Responses include source evidence, screening barriers and missing
 information. This is a research demo, not a clinical eligibility decision.
 
+## MS5 deployment
+
+Public demo: [TrialMatch on GKE](http://8.233.3.109) · [API docs](http://8.233.3.109/docs).
+This HTTP demo contains synthetic patients only.
+
+The MS5 deployment uses GKE, with isolated frontend/API deployments and a persistent
+Chroma StatefulSet. Pulumi creates the cloud infrastructure; GitHub Actions calls
+the same deployment container and scripts used locally. API/backend line coverage
+must reach **70%**. Main-branch application changes deploy only after CI passes;
+training/data changes also run the Vertex pipeline and a model performance gate.
+
+See [Kubernetes setup, deployment and rollback](docs/ms5/DEPLOYMENT.md) and
+[tests and release validation](docs/ms5/VALIDATION.md).
+The validation document distinguishes direct cloud/local checks from remote
+GitHub Actions evidence.
+
 ## New in MS4
 
 - Criterion-level human review with reasons, restore and JSON export; original model output stays visible.
@@ -19,7 +35,7 @@ information. This is a research demo, not a clinical eligibility decision.
 - Python and JavaScript lint, shared formatting checks and service dependency locks.
 - Independent frontend JavaScript unit tests for request handling, evidence rendering and human reviews.
 - GitHub Actions builds changed component images, reuses unchanged images and runs all checks, including the real browser-to-API flow.
-- Backend coverage must reach 50%; test failures also fail CI. Reports are saved as CI artifacts.
+- MS4 introduced the 50% backend coverage gate (raised to 70% for MS5); test failures also fail CI. Reports are saved as CI artifacts.
 - A container recreation test verifies Chroma persistence.
 - Question-focused trial retrieval, better patient-evidence selection, bounded numeric/date rules and isolated judgment retries, with before/after quality evaluation.
 
@@ -30,9 +46,10 @@ See [local setup and CI](docs/ms4/INFRASTRUCTURE.md),
 ## System
 
 The app supports Gemini and a fine-tuned encoder for hybrid retrieval, followed
-by rules and Gemini for criterion assessment. The cloud deployment uses Cloud Run,
-a private Chroma VM and GCS. Vertex Pipelines automates data processing and optional
-training/evaluation. Each Python service has its own Dockerfile and locked dependencies.
+by rules and Gemini for criterion assessment. The MS5 deployment uses GKE and GCS.
+The earlier Cloud Run and private Chroma VM deployment remains available during
+migration. Vertex Pipelines automates data processing, training and evaluation.
+Each Python service has its own Dockerfile and locked dependencies.
 
 - [Cloud pipeline](cloud/README.md) and [serving encoder](docs/training/README.md).
 - [API and monitoring](docs/API_MONITORING.md).
@@ -46,6 +63,7 @@ training/evaluation. Each Python service has its own Dockerfile and locked depen
 | `services/patient_processing/` | Synthea FHIR records converted into patient facts. |
 | `services/rag_workflow/` | Retrieval, criterion assessment and evidence validation. |
 | `services/frontend/` | Static web page, JavaScript unit/browser tests and the application API adapter. |
+| `deployment/` | Pulumi, Kubernetes manifests and shared release scripts. |
 | `cloud/`, `docker/` | Training, Vertex pipeline, containers and deployment. |
 | `evaluation/ms3/` | Frozen retrieval and eligibility benchmarks. |
 | `evaluation/ms4/` | Paired quality comparison, protocol and reproducible evidence. |
@@ -72,7 +90,7 @@ credentials. Unsupported or missing information remains UNKNOWN.
 | `make check` | Run lint, format checks, Python coverage and frontend JavaScript unit tests. |
 | `make fmt` | Format maintained Python and frontend source; see development prerequisites below. |
 | `make ci` | Build, repeat pre-commit checks, start the app, verify Chroma persistence and run browser tests (requires uv). |
-| `make coverage` | Run backend/API tests and enforce the 50% coverage gate. |
+| `make coverage` | Run backend/API tests and enforce the 70% coverage gate. |
 | `make frontend-unit` | Run JavaScript unit tests without starting the API or browser. |
 | `make e2e` | Test the running local app in Chromium. Run `make up` first. |
 
@@ -121,7 +139,7 @@ review and JSON export. See the [live demo results and screenshots](docs/ms4/TES
 ## API
 
 Interactive documentation: http://localhost:8080/docs. The same routes are available
-on the [cloud app](https://trialmatch-15733748057.us-east1.run.app/docs) without login.
+on the [GKE app](http://8.233.3.109/docs).
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -159,10 +177,13 @@ See the [trial data guide](services/trial_ingestion/README.md),
 [patient data guide](services/patient_processing/README.md) and
 [index versioning guide](services/rag_workflow/INDEX_VERSIONING.md).
 
-## Cloud Deployment and Pipeline
+## Earlier Cloud Run Deployment
 
 Project: `trialmatch-ac215-yixiao`. Region: `us-east1`.
 Configuration: `cloud/config.env`.
+
+These commands maintain the earlier Cloud Run/VM deployment. For MS5 Kubernetes
+deployment, follow [the GKE guide](docs/ms5/DEPLOYMENT.md).
 
 The [cloud app](https://trialmatch-15733748057.us-east1.run.app) and API are public;
 no login or local setup is needed. Screening requests use the project's model
@@ -260,17 +281,21 @@ Eligibility evaluation is separate; see [evaluation modules](evaluation/ms3/READ
 ## Monitoring and Tests
 
 Cloud Logging records request IDs, status codes, latency, screening status and model
-usage. Open Logs Explorer in the TrialMatch project and filter:
+usage. For GKE, open Logs Explorer in the TrialMatch project and filter:
 
 ```text
-resource.type="cloud_run_revision"
-resource.labels.service_name="trialmatch"
+resource.type="k8s_container"
+resource.labels.cluster_name="trialmatch-ms5"
+resource.labels.namespace_name="trialmatch"
+resource.labels.container_name="api"
 jsonPayload.message="http_request"
 ```
 
 Use `jsonPayload.message="screening_completed"` for model summaries or add
-`jsonPayload.status_code>=400` for HTTP errors. Cloud Run also shows request and latency
-metrics. [Logging fields and HTTP verification](docs/API_MONITORING.md).
+`jsonPayload.status_code>=400` for HTTP errors. For the earlier service, replace the
+resource filters with `resource.type="cloud_run_revision"` and
+`resource.labels.service_name="trialmatch"`.
+[Logging fields and HTTP verification](docs/API_MONITORING.md).
 
 Run the backend/API tests and coverage check in the test container:
 

@@ -1,0 +1,14 @@
+{
+  "release_uri": "gs://trialmatch-ac215-yixiao-ms3/pipelines/15733748057/trialmatch-data-pipeline-20261112024908/process-trials_-4665122214817824768/processed/release.json",
+  "encoder": {
+    "name": "train-20261110-t4-r3",
+    "checkpoint": "gs://trialmatch-ac215-yixiao-ms3/training/train-20261110-t4-r3/model",
+    "checkpoint_sha256": "7dcec7d9c8ca3697ee60091346723130ebb37263254e81a69a0aff038dbc931c",
+    "base_model": "thomas-sounack/BioClinical-ModernBERT-base",
+    "revision": "c3648aa87af95837c809e6f0c5f85d08160db437",
+    "dimension": 768,
+    "max_tokens": 2048,
+    "evaluated": true,
+    "note": "Previously evaluated MS3/MS4 model; bootstrap and rollback baseline."
+  }
+}

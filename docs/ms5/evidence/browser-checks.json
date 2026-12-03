@@ -1,0 +1,59 @@
+{
+  "checked_at": "2026-12-03T10:09:24.407Z",
+  "url": "http://8.233.3.109/",
+  "browser": "User Chrome",
+  "patient_id": "1293efbb-72dc-8b15-3bd6-916f96ed54f4",
+  "synthetic_patient": true,
+  "checks": {
+    "patient_search": true,
+    "patient_selection": true,
+    "request_loading_state": true,
+    "gemini_screening": true,
+    "finetuned_screening": true,
+    "model_switch": true,
+    "criteria_expansion": true,
+    "supporting_evidence_expansion": true,
+    "evidence_matches_selected_patient": true,
+    "json_response_view": true
+  },
+  "responses": [
+    {
+      "run_id": "cd1838e33c5347599f9e72f510c7d678",
+      "created_at": "2026-12-03T10:04:10.788360+00:00",
+      "mode": "live",
+      "status": "OK",
+      "retrieval_model": "gemini",
+      "embedding_model": "gemini-embedding-001",
+      "checkpoint_sha256": null,
+      "generation_model": "gemini-3.1-flash-lite",
+      "latency_seconds": 12.93,
+      "trial_ids": [
+        "NCT04583800",
+        "NCT03821636"
+      ]
+    },
+    {
+      "run_id": "5229422440e348eba10fae431de9e72c",
+      "created_at": "2026-12-03T10:07:55.578367+00:00",
+      "mode": "live",
+      "status": "OK",
+      "retrieval_model": "finetuned",
+      "embedding_model": "thomas-sounack/BioClinical-ModernBERT-base",
+      "checkpoint_sha256": "306a2de096a0408e961a0e31c229eb222962a1e0bdcdcc6f5b05033d63307a7b",
+      "generation_model": "gemini-3.1-flash-lite",
+      "latency_seconds": 11.758,
+      "trial_ids": [
+        "NCT03087032",
+        "NCT04880005"
+      ]
+    }
+  ],
+  "screenshots": [
+    "browser-gemini-evidence.jpg",
+    "browser-finetuned-result.jpg"
+  ],
+  "notes": [
+    "The user manually accepted Chrome’s HTTP-only site warning before verification.",
+    "These checks verify public UI behavior and provenance, not clinical accuracy."
+  ]
+}

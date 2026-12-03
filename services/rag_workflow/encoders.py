@@ -157,6 +157,23 @@ def load_selection(settings) -> dict | None:
 
 
 def active_encoder(settings) -> EncoderVersion:
+    # GKE pods receive an immutable, versioned ConfigMap after the release gate.
+    # A rolling deployment may serve either verified version, never mixed vectors.
+    configured = os.environ.get("FINETUNED_ENCODER_FILE")
+    if configured:
+        payload = json.loads(Path(configured).read_text())
+        entry = EncoderVersion(**payload)
+        if (
+            entry.evaluated is not True
+            or not entry.checkpoint.startswith("gs://")
+            or not re.fullmatch(r"[0-9a-f]{64}", entry.checkpoint_sha256)
+            or entry.base_model != BIOCLINICAL_BASE
+            or entry.revision != BIOCLINICAL_REVISION
+            or entry.dimension != 768
+            or not 1 <= entry.max_tokens <= 8192
+        ):
+            raise ProviderError("ENCODER_SELECTION_INVALID", "Invalid deployed encoder manifest.")
+        return entry
     record = load_selection(settings)
     return ENCODERS[record["active"] if record else DEFAULT_FINETUNED]
 
