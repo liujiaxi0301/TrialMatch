@@ -2,8 +2,11 @@
 
 ## Verified evidence
 
-The December 3 checks below are local or direct cloud executions, not a GitHub
-Actions run for the new MS5 workflows.
+[GitHub Actions run 47084151895](https://github.com/liujiaxi0301/TrialMatch/actions/runs/47084151895)
+passed all **5 CI jobs** on `yixiao/ms5-infra` for commit
+`1a9f0b6e80799fc8d022033545980c0a55b99c7b`. The December 3 evidence below records
+local tests and direct cloud execution. The main-branch automatic release workflow
+is separate and has not been exercised.
 
 | Check | Observed outcome |
 | --- | --- |
@@ -18,7 +21,7 @@ Actions run for the new MS5 workflows.
 | Public Gateway | The public webpage and screening requests through both Gemini and fine-tuned retrieval passed at `http://8.233.3.109`; [HTTP evidence](evidence/public-http.json). |
 | Public browser acceptance | After the user manually accepted Chrome's HTTP-only site warning, patient selection, both retrieval options, criteria/evidence expansion and JSON response viewing passed. Both screenings returned `OK`; the fine-tuned checkpoint matched the approved MS5 model. [Checks and response IDs](evidence/browser-checks.json), [Gemini evidence view](evidence/browser-gemini-evidence.jpg), [fine-tuned results](evidence/browser-finetuned-result.jpg). |
 | Deployment tooling | 6 deployment checks passed. |
-| GitHub credentials | The repository Actions secret `GOOGLE_APPLICATION_CREDENTIALS` was saved successfully through the GitHub UI for the dedicated `trialmatch-ci` service account. This does not verify a workflow run. |
+| GitHub credentials | The repository Actions secret `GOOGLE_APPLICATION_CREDENTIALS` was saved successfully through the GitHub UI for the dedicated `trialmatch-ci` service account. The branch CI does not exercise this secret or the release workflow. |
 
 The [December 3 Vertex pipeline](https://console.cloud.google.com/vertex-ai/locations/us-east1/pipelines/runs/trialmatch-data-pipeline-20261203070106?project=15733748057)
 succeeded with the dedicated CI identity: raw fetch, preprocessing, data validation,
@@ -44,8 +47,8 @@ index; the GCS active-release pointer matched the deployed candidate. Both retri
 options passed their live HTTP checks and public Gateway requests after rollout.
 Replica scaling **1 → 2 → 1** was repeated on this release. The
 [release evidence](evidence/ml-release.json) ties these checks to the model,
-pipeline, build source and image digests. Remote GitHub Actions execution remains
-unverified because these MS5 changes have not been pushed.
+pipeline, build source and image digests. Branch CI has passed; the MS5 changes
+remain on `yixiao/ms5-infra`, so automatic deployment from `main` remains unverified.
 
 ## Automated checks
 

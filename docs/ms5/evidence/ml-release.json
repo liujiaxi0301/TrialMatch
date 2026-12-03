@@ -54,5 +54,5 @@
   ],
   "live_http_checks": "http-checks.json",
   "public_gateway_checks": "public-http.json",
-  "remote_github_actions_verified": false
+  "remote_release_workflow_verified": false
 }

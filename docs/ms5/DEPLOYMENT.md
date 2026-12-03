@@ -127,17 +127,22 @@ untracked upload to an arbitrary bucket is not an approved dataset update.
 `.github/workflows/pipeline-checks.yml` checks PRs and development pushes. On `main`,
 `.github/workflows/deploy.yml` calls the same checks and then deploys. Its concurrency
 group serializes releases; deployments are not cancelled halfway through a rollout.
+[Branch CI passed all 5 jobs](https://github.com/liujiaxi0301/TrialMatch/actions/runs/47084151895)
+for `1a9f0b6e80799fc8d022033545980c0a55b99c7b` on `yixiao/ms5-infra`. The changes
+have not been merged into `main`; its automatic release workflow remains unverified.
+
 Under **Settings → Secrets and variables → Actions**, the repository secret
 `GOOGLE_APPLICATION_CREDENTIALS` must contain the dedicated project CI account's JSON,
 never a personal credential. This is an encrypted Actions secret, not a committed
 JSON file. This secret was saved successfully through the GitHub UI for
-`trialmatch-ci` on December 3. A successful remote workflow run is still needed to
-verify it in Actions. The CI account needs image push, data-release publication,
+`trialmatch-ci` on December 3. The branch CI does not access cloud credentials;
+the release workflow must still verify this secret in Actions. The CI account
+needs image push, data-release publication,
 Vertex job submission and Kubernetes deployment permissions; it does not manage
 billing or other projects.
 
-See [validation evidence](VALIDATION.md) for what has been checked directly and what
-still needs a remote workflow run.
+See [validation evidence](VALIDATION.md) for branch CI, direct cloud checks and the
+remaining automatic-release verification.
 
 ## Monitoring
 
