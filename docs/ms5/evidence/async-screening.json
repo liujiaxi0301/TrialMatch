@@ -1,0 +1,243 @@
+{
+  "checked_at": "2026-12-05T11:22:41.275360+00:00",
+  "scope": "MS5 asynchronous screening and cancellation; software behavior, not clinical validation",
+  "branch": "yixiao/ms5-infra",
+  "base_commit": "f6a3495813517ba23d59e1fd99046cdce8e573b3",
+  "build_source_version": "f6a349581351-5eed4d9b85743f14b268-20261205111425",
+  "images": {
+    "api": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-api@sha256:a1005f966ca3662e4bb80fd70c3b53e16dbc52ed2e43f152c4c11b894a488a90",
+    "frontend": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-frontend@sha256:97905f0b6ac4f60f49deb561de248fea530708a0c3c607ad091fdd26bcc5f942",
+    "chroma": "us-east1-docker.pkg.dev/trialmatch-ac215-yixiao/trialmatch/ms5-chroma@sha256:edfdda1cd230fa8fdc793a1aba45d6aa8d078eb1586cea879313f9af7f500c67"
+  },
+  "manifest_sha256": "b0e088f52dc31e5e99bc91accd0815ebbd9f526375bea097535f662d8263c59a",
+  "public_frontend_matches_source": true,
+  "frontend_sha256": "94c4cd95b2632dbed838926f87dbf7334cfdc8b427da99108783579d7b932d89",
+  "local_tests": {
+    "backend": 226,
+    "api_adapter": 4,
+    "javascript": 27,
+    "browser": 15,
+    "cloud_tasks": 16,
+    "deployment": 9,
+    "skipped": 0,
+    "failed": 0,
+    "coverage_lines_covered": 2209,
+    "coverage_lines_total": 2466,
+    "coverage_percent": 89.58,
+    "mermaid_diagrams_parsed": 5
+  },
+  "local_shared_api_state": {
+    "checked_at": "2026-12-05T11:09:37.579985+00:00",
+    "scope": "Two local API processes with the same real Redis and worker; offline synthetic inputs",
+    "primary": "http://127.0.0.1:18081",
+    "peer": "http://127.0.0.1:18082",
+    "passed": true,
+    "cross_replica_result": {
+      "submit": "primary",
+      "read": "peer",
+      "submit_http_status": 202,
+      "job_id": "9c52509038ae43379fea04f0c26aba31",
+      "final_status": "succeeded",
+      "run_id": "db4fec2574844640a0a321738e532f1a"
+    },
+    "running_cancel_stopped_child": true,
+    "cross_replica_cancellation": [
+      {
+        "submit": "peer",
+        "cancel": "primary",
+        "read": "peer",
+        "job_id": "e22fd5ae4ffa4cbba6b43d24fbeed638",
+        "observed_before_cancel": "running",
+        "cancel_http_status": 202,
+        "cancel_acknowledged_status": "cancelling",
+        "final_status": "cancelled",
+        "redis_status": "cancelled",
+        "child_pids_before_cancel": [
+          74
+        ],
+        "same_children_alive_after": []
+      }
+    ],
+    "health_after": {
+      "primary": "ok",
+      "peer": "ok"
+    },
+    "temporary_peer_removed": true
+  },
+  "gke_port_forward": [
+    {
+      "checked_at": "2026-12-05T11:19:36.244795+00:00",
+      "base_url": "http://127.0.0.1:8090",
+      "retrieval_model": "gemini",
+      "passed": true,
+      "mode": "live",
+      "health": {
+        "checks": 34,
+        "while_pending": 32,
+        "max_latency_ms": 405.76
+      },
+      "screening": {
+        "job_id": "b09936eecc8a4bc4919f2425f93432f9",
+        "submit_http_status": 202,
+        "submit_latency_ms": 217.31,
+        "states": [
+          "queued",
+          "running",
+          "succeeded"
+        ],
+        "final_status": "succeeded",
+        "elapsed_seconds": 41.05,
+        "run_id": "404ada73083f4f1fa8b0803d108b850f",
+        "result_status": "OK",
+        "candidate_count": 1
+      },
+      "cancellation": {
+        "job_id": "e1e7adfe893c4c129b9547c947f0e2b6",
+        "submit_http_status": 202,
+        "submit_latency_ms": 122.75,
+        "states": [
+          "queued",
+          "cancelling",
+          "cancelled"
+        ],
+        "cancel_http_status": 202,
+        "cancel_acknowledged_status": "cancelling",
+        "final_status": "cancelled",
+        "elapsed_seconds": 1.26,
+        "outcome": "cancelled_without_result"
+      }
+    },
+    {
+      "checked_at": "2026-12-05T11:20:21.305318+00:00",
+      "base_url": "http://127.0.0.1:8090",
+      "retrieval_model": "finetuned",
+      "passed": true,
+      "mode": "live",
+      "health": {
+        "checks": 49,
+        "while_pending": 47,
+        "max_latency_ms": 290.9
+      },
+      "screening": {
+        "job_id": "297dc43226654c4fb9526b28cedfe34a",
+        "submit_http_status": 202,
+        "submit_latency_ms": 202.02,
+        "states": [
+          "queued",
+          "running",
+          "succeeded"
+        ],
+        "final_status": "succeeded",
+        "elapsed_seconds": 61.73,
+        "run_id": "7902733ce81743418b42a86364b8b4d5",
+        "result_status": "OK",
+        "candidate_count": 1
+      },
+      "cancellation": {
+        "job_id": "ce5dcc03f7534b5494e6b73e6b1499aa",
+        "submit_http_status": 202,
+        "submit_latency_ms": 210.74,
+        "states": [
+          "queued",
+          "cancelling",
+          "cancelled"
+        ],
+        "cancel_http_status": 202,
+        "cancel_acknowledged_status": "cancelling",
+        "final_status": "cancelled",
+        "elapsed_seconds": 1.47,
+        "outcome": "cancelled_without_result"
+      }
+    }
+  ],
+  "public_gateway": [
+    {
+      "checked_at": "2026-12-05T11:21:41.690497+00:00",
+      "base_url": "http://8.233.3.109",
+      "retrieval_model": "gemini",
+      "passed": true,
+      "mode": "live",
+      "health": {
+        "checks": 11,
+        "while_pending": 9,
+        "max_latency_ms": 138.57
+      },
+      "screening": {
+        "job_id": "e445502a7b1b4f6cbb2384d3147ea954",
+        "submit_http_status": 202,
+        "submit_latency_ms": 152.61,
+        "states": [
+          "queued",
+          "running",
+          "succeeded"
+        ],
+        "final_status": "succeeded",
+        "elapsed_seconds": 9.53,
+        "run_id": "668ee8bd4b014291bb80daa30d8340c4",
+        "result_status": "OK",
+        "candidate_count": 1
+      },
+      "cancellation": {
+        "job_id": "0e0c768f5b2e4e03b82643dd717ce836",
+        "submit_http_status": 202,
+        "submit_latency_ms": 88.98,
+        "states": [
+          "queued",
+          "cancelling",
+          "cancelled"
+        ],
+        "cancel_http_status": 202,
+        "cancel_acknowledged_status": "cancelling",
+        "final_status": "cancelled",
+        "elapsed_seconds": 1.12,
+        "outcome": "cancelled_without_result"
+      }
+    },
+    {
+      "checked_at": "2026-12-05T11:21:52.972442+00:00",
+      "base_url": "http://8.233.3.109",
+      "retrieval_model": "finetuned",
+      "passed": true,
+      "mode": "live",
+      "health": {
+        "checks": 11,
+        "while_pending": 9,
+        "max_latency_ms": 116.68
+      },
+      "screening": {
+        "job_id": "98de8de829f64892a51e730d0d64bda8",
+        "submit_http_status": 202,
+        "submit_latency_ms": 62.5,
+        "states": [
+          "queued",
+          "running",
+          "succeeded"
+        ],
+        "final_status": "succeeded",
+        "elapsed_seconds": 9.14,
+        "run_id": "5efe34e0f746428f90abe4e4d453ef46",
+        "result_status": "OK",
+        "candidate_count": 1
+      },
+      "cancellation": {
+        "job_id": "e3f24c5951cc469f9b10db0e92780726",
+        "submit_http_status": 202,
+        "submit_latency_ms": 155.88,
+        "states": [
+          "queued",
+          "cancelling",
+          "cancelled"
+        ],
+        "cancel_http_status": 202,
+        "cancel_acknowledged_status": "cancelling",
+        "final_status": "cancelled",
+        "elapsed_seconds": 1.12,
+        "outcome": "cancelled_without_result"
+      }
+    }
+  ],
+  "main_merged": false,
+  "uncommitted_worktree_at_build": true,
+  "code_pushed_at_validation": false,
+  "github_actions_at_validation": "not run; not pushed"
+}

@@ -122,6 +122,12 @@ jobs:
             trialmatch-ci-api-tests python scripts/verify_api.py \
             --base-url http://127.0.0.1:8080 --output artifacts/ms4/http-api.json \
             --screen --require-operations
+      - name: Test asynchronous screening through Redis and the worker
+        run: |
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -v "$PWD/scripts:/app/scripts:ro" -v "$PWD/artifacts/ms4:/app/artifacts/ms4" \
+            trialmatch-ci-api-tests python scripts/ms5/check_jobs.py \
+            --base-url http://127.0.0.1:8080 --output artifacts/ms4/async-jobs.json
       - name: Test browser flows through the actual frontend and API
         run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm --no-deps -T browser-tests
       - name: Collect service status and logs

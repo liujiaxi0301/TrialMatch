@@ -2,6 +2,9 @@
 
 ## Course alignment
 
+- L18/L19 `cheese-shop-demo`: Redis queue, separate worker and browser status polling.
+  API and worker share one image with different entry commands. The project adds
+  process cancellation, deadlines and persistent Redis storage.
 - L19: separate Deployments and Services, StatefulSet/PVC for Chroma, probes and
   manual replica scaling.
 - L20: Python Pulumi program, preview before apply, GCS-backed infrastructure state.
@@ -29,7 +32,7 @@ bash deployment/docker-shell.sh bash deployment/scripts/infra.sh up --yes
 
 The `dev` stack creates a zonal GKE cluster in `us-east1-b`, initially one
 `e2-standard-4` node. Node addresses are private, with Cloud NAT for external calls.
-The API's Kubernetes service account maps to the existing `trialmatch-api` GCP
+The API and worker's Kubernetes service account maps to the existing `trialmatch-api` GCP
 identity. Credentials are not mounted into application pods. Cluster deletion is
 protected; Chroma's PVC is retained when its StatefulSet is removed.
 
@@ -47,15 +50,29 @@ bash deployment/docker-shell.sh bash deployment/scripts/release.sh app
 pointer is an error, not a reason to silently revert to the baseline.
 
 The public Gateway sends traffic only to the frontend on port 8080. Nginx proxies
-API calls to `rag-api:8080`; the API calls `rag-chromadb:8000`. Chroma and the API
-have no public Service. A preparation Job verifies the data release and initializes
+API calls to `rag-api:8080`. The API submits jobs to internal Redis at
+`rag-redis:6379`; `rag-worker` performs screening against `rag-chromadb:8000` and
+Vertex AI. Chroma, Redis and the API have no public Service. A preparation Job verifies the data release and initializes
 version-specific indexes before the API rollout. Image digests and hashed ConfigMaps
 pin the model/data version of each pod. Replica-local caches are disposable; vectors
-live on the Chroma PVC and immutable snapshots live in GCS.
+live on the Chroma PVC and immutable snapshots live in GCS. Redis retains its
+append-only log on a separate PVC, with `appendfsync everysec`.
+
+The API and worker roll out first. Deployment waits for retiring API pods to exit
+before updating the frontend, so the new UI never depends on an old API route.
+
+The browser submits `POST /screen/jobs`, then polls the returned job ID. API pods
+share job state; model releases have separate queue names. Each job pins its source
+hashes and encoder settings. One worker handles one spawned screening process at a
+time. Queue wait and execution each stop after 300 seconds; terminal records expire
+after one hour. Cancellation stops a queued job or terminates the running child
+before confirming `cancelled`. It cannot recall a Gemini request already sent.
+An orphaned job fails on a later status read after its deadline, without automatic
+resubmission. See the [API contract](../ms4/API_CONTRACT.md).
 
 The baseline `deployment/release.json` is retained for rollback. A deployment
 failure restores the previous application configuration, including the frontend,
-API and their ConfigMaps. On a first deployment there is no prior release, so failed
+API, worker and their ConfigMaps. On a first deployment there is no prior release, so failed
 serving Deployments are removed. A failed model gate never modifies the active release.
 To deliberately restore the baseline and its active pointer, rerun `release.sh bootstrap`.
 Old and new Chroma collections are retained; rollback does not delete data.
@@ -64,6 +81,7 @@ Old and new Chroma collections are retained; rollback does not delete data.
 # Inside the deployment container:
 kubectl -n trialmatch get pods,services,gateway
 kubectl -n trialmatch logs deployment/rag-api --tail=100
+kubectl -n trialmatch logs deployment/rag-worker --tail=100
 # From the repository root, using the deployment container:
 bash deployment/docker-shell.sh bash deployment/scripts/verify.sh
 ```
@@ -75,7 +93,9 @@ API calls but does not test the external Gateway. Find the public address with
 options also passed [direct HTTP checks](evidence/public-http.json) and
 [public Chrome acceptance checks](evidence/browser-checks.json), including model
 switching, criteria/evidence expansion and JSON responses. The user manually
-accepted Chrome's HTTP-only warning before the browser checks.
+accepted Chrome's HTTP-only warning before the browser checks. Those December 3
+checks predate the asynchronous job update. Current validation of that update is
+tracked separately in [validation status](VALIDATION.md).
 
 ## Scaling
 
@@ -88,6 +108,8 @@ This executes `kubectl scale deployment/rag-api --replicas=1`, then `2`, then `1
 waiting for each rollout and printing pod status. Chroma stays at one replica: a
 single-node embedded vector store cannot be scaled by adding independent replicas.
 This demonstration verifies replica changes, not high availability or load capacity.
+Scaling API replicas does not increase screening worker capacity; workers remain a
+separate Deployment with one replica by default.
 
 ## Automated ML release
 
@@ -157,8 +179,10 @@ jsonPayload.message="http_request"
 ```
 
 Change the last line to `jsonPayload.message="screening_completed"` for model
-summaries. Request IDs, status codes and latency link a browser/API request to its
-logs. Application events omit patient text.
+summaries, and set `resource.labels.container_name="worker"` for queued screenings.
+API events `screening_job_submitted` and `screening_job_cancel_requested` include
+job IDs. The worker retains the submission request ID for completion/error logs.
+Application events omit patient text.
 
 ## Limitations
 

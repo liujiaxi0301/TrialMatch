@@ -1,6 +1,7 @@
 """Render an immutable app/model release with Kustomize's hashed ConfigMaps."""
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -23,6 +24,9 @@ def render(release, images, output):
         "RELEASE_URI": release["release_uri"],
         "CHROMADB_HOST": "rag-chromadb",
         "CHROMADB_PORT": "8000",
+        "REDIS_URL": "redis://rag-redis:6379/0",
+        "TRIALMATCH_QUEUE_NAME": "screening-"
+        + hashlib.sha256(json.dumps(release, sort_keys=True).encode()).hexdigest()[:12],
         "TRIALMATCH_ARTIFACTS": "/app/artifacts",
         "INDEX_SNAPSHOT_PREFIX": "gs://trialmatch-ac215-yixiao-ms3/ms5/indexes",
     }

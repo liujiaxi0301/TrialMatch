@@ -1,4 +1,4 @@
-.PHONY: dirs build up live down reproduce lint fmt format-check lock-check check hooks pre-commit test coverage frontend-unit system-test e2e ci
+.PHONY: dirs build up live down reproduce lint fmt format-check lock-check check hooks pre-commit test coverage frontend-unit system-test async-test e2e ci
 .DEFAULT_GOAL := up
 
 export LOCAL_UID := $(shell id -u)
@@ -89,6 +89,11 @@ system-test:
 	docker compose exec -T rag-api python - read < scripts/ms4/check_chroma.py
 	docker compose exec -T rag-api python - < scripts/ms4/check_index_switch.py
 
+async-test: dirs
+	$(TEST_COMPOSE) run --build --rm --no-deps -T api-tests \
+		python scripts/ms5/check_jobs.py --base-url http://frontend:8080 \
+		--output artifacts/ms4/async-jobs.json
+
 # The application must already be healthy (make up).
 e2e: dirs
 	$(TEST_COMPOSE) run --build --rm --no-deps -T browser-tests
@@ -99,4 +104,5 @@ ci:
 	$(MAKE) pre-commit
 	$(MAKE) up
 	$(MAKE) system-test
+	$(MAKE) async-test
 	$(MAKE) e2e

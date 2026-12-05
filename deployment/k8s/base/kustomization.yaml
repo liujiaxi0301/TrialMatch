@@ -6,6 +6,8 @@ resources:
   - api.yaml
   - frontend.yaml
   - chroma.yaml
+  - redis.yaml
+  - worker.yaml
 configMapGenerator:
   - name: frontend-config
     files: [default.conf=nginx.conf]

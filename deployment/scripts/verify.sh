@@ -12,6 +12,8 @@ for _ in {1..30}; do
 done
 for model in gemini finetuned; do
   python scripts/verify_api.py --base-url http://127.0.0.1:8090 \
-    --screen --require-operations --retrieval-model "$model" \
+    --require-operations --retrieval-model "$model" \
     --output "artifacts/deployment/http-$model.json"
+  python scripts/ms5/check_jobs.py --base-url http://127.0.0.1:8090 \
+    --retrieval-model "$model" --output "artifacts/deployment/async-$model.json"
 done

@@ -67,6 +67,7 @@ jobs:
             artifacts/deployment/candidate.json
             artifacts/deployment/prepare.log
             artifacts/deployment/http-*.json
+            artifacts/deployment/async-*.json
             artifacts/cloud/pipeline_job.txt
           if-no-files-found: warn
       - name: Remove local credentials

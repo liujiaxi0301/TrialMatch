@@ -1,5 +1,28 @@
 # MS5 technical validation
 
+## Asynchronous screening update — December 5
+
+The updated application is deployed to GKE at [the public URL](http://8.233.3.109).
+Gemini and fine-tuned retrieval both passed the asynchronous job lifecycle and
+cancellation checks through the public Gateway and a Kubernetes port-forward.
+Submission returned HTTP 202 in about 0.2 seconds during the initial live checks;
+the completed screenings took 41 and 62 seconds respectively, while health
+requests remained responsive. Cancellation reached `cancelled` without a result.
+[Job IDs, timings, image digests and test evidence](evidence/async-screening.json).
+
+Local checks passed: **230 Python API/backend tests**, **27 JavaScript unit tests**,
+**15 browser tests**, **16 cloud-task tests** and **9 deployment checks**. Backend/API
+coverage is **89.58%** (2,209/2,466 lines). Two real API processes shared Redis jobs;
+a running job cancelled from the other API stopped its worker child process.
+Five Mermaid diagrams parsed successfully. The worker restores its index manifests
+before accepting jobs, and deployment drains old API pods before updating the UI.
+
+The December 5 checks used the working tree recorded in the evidence file; image
+tags include its content fingerprint. Development continues on `yixiao/ms5-infra`;
+[GitHub Actions lists checks for each pushed commit](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Ayixiao%2Fms5-infra).
+The older CI run and December 3 evidence below are retained as a dated baseline.
+No merge to `main` or automatic main-branch deployment has occurred.
+
 ## Verified evidence
 
 [GitHub Actions run 47084151895](https://github.com/liujiaxi0301/TrialMatch/actions/runs/47084151895)
@@ -82,35 +105,39 @@ selected MS5 deployment evidence above is retained in `docs/ms5/evidence/`.
 Coverage includes all Python source in `services/rag_workflow/` and
 `services/frontend/`, excluding tests. It does not measure clinical accuracy or the
 fraction of possible scenarios tested. The following functions contain uncovered
-lines in the December 3 report; most already have tests for other branches.
+lines in the December 5 local report; most already have tests for other branches.
 
 | Module | Functions with uncovered lines |
 | --- | --- |
-| `frontend/app.py` | `create_app`, `create_app.metadata`, `create_app.english_alias` |
-| `rag_workflow/api.py` | `create_app`, `create_app.health` |
-| `rag_workflow/cli.py` | `main` |
+| `frontend/app.py` | `create_app.english_alias`, `create_app.metadata` |
+| `rag_workflow/api.py` | `create_app.health`, `create_app.submit_screen` |
+| `rag_workflow/cli.py` | `main`, `module entry point` |
 | `rag_workflow/config.py` | `Settings.for_retrieval`, `Settings.validate` |
-| `rag_workflow/data.py` | `parse_date`, `validate_patient`, `complexity_flags`, `DataStore.manifest`, `DataStore.create_manifest` |
-| `rag_workflow/embedding_providers.py` | `resolve_checkpoint`, `BioClinicalProvider._load`, `BioClinicalProvider.embed_many`, `BioClinicalProvider.close` |
+| `rag_workflow/data.py` | `DataStore.create_manifest`, `DataStore.manifest`, `complexity_flags`, `parse_date`, `validate_patient` |
+| `rag_workflow/embedding_providers.py` | `BioClinicalProvider._load`, `BioClinicalProvider.close`, `BioClinicalProvider.embed_many`, `resolve_checkpoint` |
 | `rag_workflow/encoders.py` | `load_selection` |
-| `rag_workflow/evidence_rules.py` | `history_terms`, `negative_history_rule`, `consent_rule`, `pregnancy_rule`, `dose_time`, `medication_window_rule` |
-| `rag_workflow/index.py` | `VectorIndex.fragments`, `VectorIndex.verify`, `VectorIndex.build`, `VectorIndex.restore` |
-| `rag_workflow/index_switching.py` | `smoke_check`, `switch_encoder`, `selection_status` |
+| `rag_workflow/evidence_rules.py` | `consent_rule`, `dose_time`, `history_terms`, `medication_window_rule`, `negative_history_rule`, `pregnancy_rule` |
+| `rag_workflow/index.py` | `VectorIndex.build`, `VectorIndex.fragments`, `VectorIndex.restore`, `VectorIndex.verify` |
+| `rag_workflow/index_switching.py` | `smoke_check`, `switch_encoder` |
 | `rag_workflow/index_versions.py` | `read_records` |
-| `rag_workflow/judge.py` | `evidence_guard`, `validate_judgments`, `judge_batch`, `explain_trial` |
+| `rag_workflow/jobs.py` | `JobStore.claim`, `JobStore.transition` |
+| `rag_workflow/judge.py` | `evidence_guard`, `explain_trial`, `judge_batch`, `validate_judgments` |
 | `rag_workflow/observability.py` | `RequestLoggingMiddleware.__call__` |
 | `rag_workflow/providers.py` | `GeminiProvider.__init__`, `GeminiProvider._call`, `GeminiProvider.embed`, `GeminiProvider.generate`, `GeminiProvider.generate.request` |
 | `rag_workflow/readiness.py` | `ReadinessProbe.check` |
-| `rag_workflow/refinements.py` | `diabetes_duration_rule`, `smoking_status_rule`, `refined_evidence_rule` |
-| `rag_workflow/retrieve.py` | `patient_query`, `ContextSelector.select`, `Retriever.query_text` |
-| `rag_workflow/rules.py` | `numeric_rule`, `parse_measurement`, `evaluate_measurement` |
-| `rag_workflow/verify_grounding.py` | `RecordingProvider.__init__`, `RecordingProvider.generate`, `fixed_trial`, `main` |
+| `rag_workflow/refinements.py` | `diabetes_duration_rule`, `refined_evidence_rule`, `smoking_status_rule` |
+| `rag_workflow/retrieve.py` | `ContextSelector.select`, `Retriever.query_text`, `patient_query` |
+| `rag_workflow/rules.py` | `evaluate_measurement`, `numeric_rule`, `parse_measurement` |
+| `rag_workflow/verify_grounding.py` | `RecordingProvider.__init__`, `RecordingProvider.generate`, `fixed_trial`, `main`, `module entry point` |
+| `rag_workflow/worker.py` | `main`, `main.stop`, `module entry point`, `process_job` |
 | `rag_workflow/workflow.py` | `ScreeningWorkflow.screen`, `screen_patient` |
 
 The main gaps are CLI/report entry points, model download/device paths, external
 SDK calls and selected error branches. Cloud IAM, GPU kernels, GKE provisioning and
 Gemini service behavior also need live checks; Python line coverage cannot verify
-them. Exact missing line numbers are available in the CI coverage HTML report.
+them. The worker loop and process shutdown are also exercised by the real-container
+checks, outside Python coverage instrumentation. Exact missing line numbers are
+available in the generated coverage HTML report; CI publishes that report after a push.
 
 See [test strategy and tools](../ms4/TEST_DOCUMENTATION.md) for the retained
 application test matrix and [deployment instructions](DEPLOYMENT.md) for cloud commands.

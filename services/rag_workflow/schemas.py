@@ -108,6 +108,19 @@ class ScreenResponse(StrictModel):
     metrics: dict[str, Any]
 
 
+class JobError(StrictModel):
+    code: str
+    message: str
+    status_code: int
+
+
+class ScreenJob(StrictModel):
+    job_id: str
+    status: Literal["queued", "running", "cancelling", "succeeded", "failed", "cancelled"]
+    result: ScreenResponse | None = None
+    error: JobError | None = None
+
+
 class LLMJudgment(StrictModel):
     criterion_id: str
     decision: Decision

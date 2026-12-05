@@ -137,6 +137,27 @@ class ReleaseFailureTests(unittest.TestCase):
         self.blob.return_value.upload_from_filename.assert_not_called()
 
 
+class WorkerStartupTests(unittest.TestCase):
+    def test_worker_restores_indexes_before_consuming_jobs(self):
+        calls = []
+        with (
+            patch.object(tasks, "prepare", side_effect=lambda: calls.append("indexes_ready")),
+            patch.object(tasks.os, "execvp", side_effect=lambda *args: calls.append(args)),
+        ):
+            tasks.worker()
+        self.assertEqual(calls[0], "indexes_ready")
+        self.assertEqual(calls[1][1], [sys.executable, "-m", "services.rag_workflow.worker"])
+
+    def test_worker_does_not_consume_jobs_if_index_restore_fails(self):
+        with (
+            patch.object(tasks, "prepare", side_effect=ProviderError("INDEX_NOT_READY", "missing")),
+            patch.object(tasks.os, "execvp") as launch,
+            self.assertRaises(ProviderError),
+        ):
+            tasks.worker()
+        launch.assert_not_called()
+
+
 class SnapshotValidationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

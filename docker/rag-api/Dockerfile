@@ -26,7 +26,8 @@ COPY --chown=app:app services/rag_workflow/__init__.py services/rag_workflow/api
     services/rag_workflow/index_switching.py services/rag_workflow/index_versions.py services/rag_workflow/judge.py \
     services/rag_workflow/observability.py services/rag_workflow/providers.py services/rag_workflow/readiness.py \
     services/rag_workflow/retrieve.py services/rag_workflow/rules.py services/rag_workflow/schemas.py \
-    services/rag_workflow/workflow.py services/rag_workflow/refinements.py ./services/rag_workflow/
+    services/rag_workflow/workflow.py services/rag_workflow/refinements.py \
+    services/rag_workflow/jobs.py services/rag_workflow/worker.py ./services/rag_workflow/
 COPY --chown=app:app services/rag_workflow/prompts/ ./services/rag_workflow/prompts/
 COPY --chown=app:app services/frontend/__init__.py services/frontend/app.py ./services/frontend/
 

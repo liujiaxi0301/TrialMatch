@@ -77,12 +77,14 @@ make up
 ```
 
 Open http://localhost:8080. Select a patient and click **Run screening**.
+The page submits a background job and shows its progress. **Cancel** requests
+server-side cancellation; the page confirms it after the task stops.
 Offline mode uses the included data, BM25 and Python rules; it needs no Google
 credentials. Unsupported or missing information remains UNKNOWN.
 
 | Command | Purpose |
 | --- | --- |
-| `make up` | Start the offline app and Chroma using the processed data. |
+| `make up` | Start the offline app, screening worker, Redis and Chroma. |
 | `make live` | Restore the Gemini index, prepare the trained encoder index and start online screening. |
 | `make down` | Stop the containers and keep the saved database. |
 | `make reproduce` | Restore raw trials with DVC, rebuild and verify processed files, then start the offline app. |
@@ -94,12 +96,12 @@ credentials. Unsupported or missing information remains UNKNOWN.
 | `make frontend-unit` | Run JavaScript unit tests without starting the API or browser. |
 | `make e2e` | Test the running local app in Chromium. Run `make up` first. |
 
-Compose defines four services: `trial-processing`, `rag-api`, `frontend` and `rag-chromadb`.
-Their build files are under the matching directories in `docker/`. Nginx serves the
-page at port 8080 and proxies API requests to the backend. The API starts after
-processing finishes and Chroma is healthy; the frontend waits for the API.
-The API is also available directly at http://localhost:8081/docs.
-Chroma stores its data in the `rag-chroma-data` volume at `/data`.
+Compose defines six services: `trial-processing`, `rag-api`, `rag-worker`,
+`frontend`, `rag-chromadb` and `rag-redis`. The API and worker share the backend
+image; Redis uses a pinned upstream image. Nginx serves port 8080 and proxies API
+requests. API/worker startup waits for processing, Chroma and Redis; the frontend
+waits for the API and worker. Direct API docs are at http://localhost:8081/docs.
+Chroma vectors and Redis jobs persist in `rag-chroma-data` and `rag-redis-data`.
 
 Application dependencies and DVC run in Docker. Local Compose mounts module source
 read-only and reloads backend changes; cloud images contain the code. Each service
@@ -138,18 +140,22 @@ review and JSON export. See the [live demo results and screenshots](docs/ms4/TES
 
 ## API
 
-Interactive documentation: http://localhost:8080/docs. The same routes are available
-on the [GKE app](http://8.233.3.109/docs).
+Interactive documentation: http://localhost:8080/docs. The deployed contract is
+on the [GKE app](http://8.233.3.109/docs); see [validation status](docs/ms5/VALIDATION.md)
+for verification of the current asynchronous update.
 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health`, `GET /metadata` | Service mode and data information. |
 | `GET /ready` | Check data/index readiness; no model calls. |
 | `GET /patients`, `GET /patients/{patient_id}` | List patients or load a patient record. |
-| `POST /screen` | Return candidate trials, assessments and source evidence. |
+| `POST /screen/jobs` | Submit screening; return HTTP 202 and a job ID. |
+| `GET /screen/jobs/{job_id}` | Poll status, screening result or error. |
+| `POST /screen/jobs/{job_id}/cancel` | Request server-side cancellation. |
+| `POST /screen` | Deprecated synchronous route for existing CLI/integration clients. |
 
 ```bash
-curl http://localhost:8080/screen -H 'Content-Type: application/json' -d \
+curl http://localhost:8080/screen/jobs -H 'Content-Type: application/json' -d \
   '{"patient_id":"060e72d3-912e-55cd-0c92-5faa6cb7a6db","question":"Which type 2 diabetes trials may suit this patient?","top_k":3}'
 ```
 
@@ -157,12 +163,14 @@ In live mode, add `"retrieval_model":"gemini"` or `"retrieval_model":"finetuned"
 Omitting it uses the configured default, Gemini. `top_k` is 1–5. The request accepts
 either `patient_id` or one normalized `patient` object, not both.
 
-The response contains `mode`, `result_status`, `candidate_trials`, `errors`,
+Poll the returned job ID until `succeeded`, `failed` or `cancelled`. A completed
+job's `result` contains `mode`, `result_status`, `candidate_trials`, `errors`,
 `provenance` and `metrics`. Each candidate includes criterion assessments and evidence.
+Queue wait and execution each have a five-minute limit; results expire after one hour.
 `OK` means the request completed, not that the patient is eligible. UNKNOWN is not
 negative evidence, and `match_score` is not an enrollment probability.
 Use `/ready?retrieval_model=finetuned` to check the trained index specifically.
-See the [RAG guide](services/rag_workflow/README.md) for the full response contract.
+See the [API contract](docs/ms4/API_CONTRACT.md) for job states and response details.
 
 ## Data Reproduction
 
@@ -182,8 +190,10 @@ See the [trial data guide](services/trial_ingestion/README.md),
 Project: `trialmatch-ac215-yixiao`. Region: `us-east1`.
 Configuration: `cloud/config.env`.
 
-These commands maintain the earlier Cloud Run/VM deployment. For MS5 Kubernetes
-deployment, follow [the GKE guide](docs/ms5/DEPLOYMENT.md).
+These commands document the earlier Cloud Run/VM deployment. The current browser
+requires Redis and a screening worker, supplied by Compose and GKE; the old
+single-service Cloud Run setup does not supply them. For current deployment,
+follow [the GKE guide](docs/ms5/DEPLOYMENT.md).
 
 The [cloud app](https://trialmatch-15733748057.us-east1.run.app) and API are public;
 no login or local setup is needed. Screening requests use the project's model
@@ -291,7 +301,8 @@ resource.labels.container_name="api"
 jsonPayload.message="http_request"
 ```
 
-Use `jsonPayload.message="screening_completed"` for model summaries or add
+Use `resource.labels.container_name="worker"` with
+`jsonPayload.message="screening_completed"` for queued model summaries, or add
 `jsonPayload.status_code>=400` for HTTP errors. For the earlier service, replace the
 resource filters with `resource.type="cloud_run_revision"` and
 `resource.labels.service_name="trialmatch"`.

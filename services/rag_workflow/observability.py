@@ -43,6 +43,7 @@ def emit(event, *, level=logging.INFO, **fields):
     # Deliberate allowlist: never log patient records, questions, tokens or exception text.
     allowed = {
         "run_id",
+        "job_id",
         "mode",
         "result_status",
         "candidate_count",

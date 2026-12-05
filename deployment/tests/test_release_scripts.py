@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,9 +41,12 @@ def execute(root, script, *args, **env):
     )
 
 
-@pytest.mark.parametrize("previous_release", [True, False])
+@pytest.mark.parametrize(
+    "previous_release,previous_worker,retiring_pod",
+    [(True, True, True), (True, False, False), (False, False, False)],
+)
 def test_failed_rollout_restores_previous_app_or_removes_first_candidate(
-    tmp_path, previous_release
+    tmp_path, previous_release, previous_worker, retiring_pod
 ):
     script = script_copy(tmp_path, "deploy.sh")
     (tmp_path / "artifacts/deployment").mkdir(parents=True)
@@ -56,7 +60,18 @@ def test_failed_rollout_restores_previous_app_or_removes_first_candidate(
             "spec": {"template": {"spec": {"containers": [{"image": "approved"}]}}},
         }
     ]
+    if previous_worker:
+        previous.append({**previous[0], "metadata": {"name": "rag-worker"}})
     write(tmp_path / "previous-input.json", json.dumps(previous if previous_release else []))
+    # Use the real deployment shapes, including frontend and the shared worker image.
+    manifests = []
+    for name in ("api.yaml", "worker.yaml", "frontend.yaml"):
+        manifests.extend(yaml.safe_load_all((ROOT / "deployment/k8s/base" / name).read_text()))
+    write(tmp_path / "rendered-input.yaml", yaml.safe_dump_all(manifests))
+    pods = [{"metadata": {"name": "rag-api-current"}}]
+    if retiring_pod:
+        pods.append({"metadata": {"name": "rag-api-old", "deletionTimestamp": "now"}})
+    write(tmp_path / "pods-input.json", json.dumps(pods if previous_release else []))
     write(
         tmp_path / "bin/kubectl",
         f"#!{sys.executable}\n"
@@ -67,12 +82,10 @@ args=sys.argv[1:]
 with open('calls.log', 'a') as log:
     log.write(' '.join(args)+'\\n')
 if 'kustomize' in args:
-    print(json.dumps({'apiVersion':'apps/v1','kind':'Deployment',
-        'metadata':{'name':'rag-api'},'spec':{'template':{'spec':{
-        'containers':[{'name':'api','image':'candidate'}]}}}}))
+    print(Path('rendered-input.yaml').read_text())
 elif '-o' in args and 'json' in args:
     print(json.dumps({'apiVersion':'v1','kind':'List',
-        'items':json.loads(Path('previous-input.json').read_text())}))
+        'items':json.loads(Path('pods-input.json' if 'pods' in args else 'previous-input.json').read_text())}))
 elif args[:2] == ['apply','-f'] and args[2].endswith('previous.json'):
     Path('restored.json').write_text(Path(args[2]).read_text())
 elif 'create' in args:
@@ -85,14 +98,44 @@ elif 'gateway/public' in args:
     result = execute(tmp_path, script)
     assert result.returncode == 7, result.stdout + result.stderr
     calls = (tmp_path / "calls.log").read_text()
-    assert "apply -f artifacts/deployment/app.yaml" in calls
+    backend_apply = calls.index("apply -f artifacts/deployment/backend.yaml")
+    api_ready = calls.index("rollout status deployment/rag-api --timeout=900s")
+    worker_ready = calls.index("rollout status deployment/rag-worker --timeout=900s")
+    frontend_apply = calls.index("apply -f artifacts/deployment/app.yaml")
+    assert backend_apply < api_ready < worker_ready < frontend_apply
+    if retiring_pod:
+        retired = calls.index("wait --for=delete pod/rag-api-old --timeout=360s")
+        assert worker_ready < retired < frontend_apply
+    else:
+        assert "wait --for=delete" not in calls
+    assert "wait --for=delete pod/rag-api-current" not in calls
+    backend = list(yaml.safe_load_all((tmp_path / "artifacts/deployment/backend.yaml").read_text()))
+    assert not any(
+        item["kind"] == "Deployment" and item["metadata"]["name"] == "frontend" for item in backend
+    )
+    api = next(
+        item
+        for item in backend
+        if item["kind"] == "Deployment" and item["metadata"]["name"] == "rag-api"
+    )
+    assert api["spec"]["template"]["spec"]["containers"][0]["command"] == [
+        "python",
+        "-m",
+        "cloud.tasks",
+        "serve",
+    ]
     if previous_release:
         restored = json.loads((tmp_path / "restored.json").read_text())["items"]
         assert restored[0]["spec"] == previous[0]["spec"]
         assert "resourceVersion" not in restored[0]["metadata"]
-        assert "delete deployment" not in calls
+        assert "delete deployment rag-api" not in calls
+        if previous_worker:
+            assert "rollout status deployment/rag-worker --timeout=900s" in calls
+            assert "delete deployment rag-worker" not in calls
+        else:
+            assert "delete deployment rag-worker --ignore-not-found" in calls
     else:
-        assert "delete deployment rag-api frontend --ignore-not-found" in calls
+        assert "delete deployment rag-api frontend rag-worker --ignore-not-found" in calls
         assert not (tmp_path / "restored.json").exists()
 
 

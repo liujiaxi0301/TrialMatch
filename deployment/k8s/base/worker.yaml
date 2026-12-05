@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-worker
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: rag-worker}
+  template:
+    metadata:
+      labels: {app: rag-worker}
+    spec:
+      serviceAccountName: api
+      terminationGracePeriodSeconds: 330
+      containers:
+        - name: worker
+          image: trialmatch-api
+          command: [python, -m, cloud.tasks, worker]
+          envFrom: [{configMapRef: {name: api-config}}]
+          env:
+            - {name: FINETUNED_ENCODER_FILE, value: /model/encoder.json}
+          volumeMounts:
+            - {name: encoder, mountPath: /model, readOnly: true}
+          resources:
+            requests: {cpu: '1', memory: 3Gi}
+            limits: {cpu: '2', memory: 4Gi}
+          startupProbe:
+            exec:
+              command: [python, -m, services.rag_workflow.worker, --health]
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            exec:
+              command: [python, -m, services.rag_workflow.worker, --health]
+            periodSeconds: 15
+            timeoutSeconds: 10
+          livenessProbe:
+            exec:
+              command: [python, -m, services.rag_workflow.worker, --health]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: encoder
+          configMap: {name: encoder-config}

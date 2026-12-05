@@ -13,7 +13,10 @@ to FastAPI. Direct API access is `http://localhost:8081`. `/docs` and
 | `GET /patients` | None | Patient IDs and demographic summaries. |
 | `GET /patients/{patient_id}` | Built-in patient ID | Normalized patient information; unknown ID returns 404. |
 | `GET /ready` | Optional `retrieval_model=gemini` or `finetuned` | Data/index checks; 200 when ready, 503 otherwise. No inference call. |
-| `POST /screen` | Screening request below | Ranked trials, criterion assessments, evidence and warnings. |
+| `POST /screen/jobs` | Screening request below | 202 with a `ScreenJob` and a `Location` header for polling. |
+| `GET /screen/jobs/{job_id}` | Job ID | Current `ScreenJob`; 404 if unknown or expired. |
+| `POST /screen/jobs/{job_id}/cancel` | Job ID, no body | 202 while cancellation is pending; otherwise 200 with the current job. |
+| `POST /screen` | Screening request below | Deprecated synchronous compatibility route for existing CLI/integration clients. |
 
 ## Screening request
 
@@ -35,11 +38,59 @@ to FastAPI. Direct API access is `http://localhost:8081`. `/docs` and
 - Unknown top-level fields and invalid input return HTTP 422.
 
 Gemini and the trained encoder both retain Gemini for assessment. The trained
-option resolves the active checkpoint for the current Chroma backend. The HTTP
-adapter resolves it once per request and shares that selection with screening and
-logging; a concurrent switch affects subsequent requests.
+option resolves the active checkpoint for the current Chroma backend. Job submission
+pins the encoder settings and source-file hashes. A later model switch applies to
+new submissions; the worker rejects a source-data mismatch.
 
-## Response
+## Asynchronous screening
+
+The browser submits a job, then polls its status once per second. Redis holds the
+queue and job state shared by API replicas; a separate worker performs screening.
+The initial response is:
+
+```json
+{
+  "job_id": "b8a2f1ec806e42aba9e8da79779db553",
+  "status": "queued",
+  "result": null,
+  "error": null
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `job_id` | Shared job identity, readable through any API replica. |
+| `status` | `queued`, `running`, `cancelling`, `succeeded`, `failed` or `cancelled`. |
+| `result` | `ScreenResponse` below, or null. A failed screening can retain a partial/error response. |
+| `error` | Null or `{code, message, status_code}` describing failure. |
+
+`GET` returns HTTP 200 for an existing job, including a failed job. Check `status`
+first, then `result.result_status` and `result.errors`. `succeeded` means execution
+completed; it can contain `PARTIAL` or `NO_CANDIDATES`, not just `OK`.
+
+| Condition | Job API behavior |
+| --- | --- |
+| Invalid input, model selector or job ID format | HTTP 422. |
+| Unknown patient | HTTP 404 at submission. |
+| Redis or a worker is unavailable | HTTP 503 with `QUEUE_UNAVAILABLE` or `WORKER_UNAVAILABLE`. |
+| Missing screening data/model at submission | HTTP 503 with `SCREENING_UNAVAILABLE`. |
+| Queue wait or execution exceeds its 300-second limit | Job becomes `failed`, with `JOB_TIMEOUT` and `error.status_code=504`. |
+| Screening cannot complete | Job becomes `failed` with a safe error code/message; this is not a patient assessment. |
+| Job is unknown or its retained state has expired | HTTP 404. |
+
+Cancellation removes a queued job. For a running job, the API first reports
+`cancelling`; the worker terminates its screening process before confirming
+`cancelled`. A Gemini request already sent to Google cannot be recalled. Cancelling
+an already terminal job returns its existing state and does not erase its result.
+The UI waits for the server's terminal state rather than treating a stopped browser
+request as proof of cancellation.
+
+Queue wait and execution each have a 300-second limit. Terminal results and errors
+remain in Redis for one hour. A job orphaned by a worker failure is marked timed out
+on a later status read after its deadline; jobs are not automatically resubmitted.
+Provider-level bounded retries remain part of screening.
+
+## Screening result
 
 | Field | Meaning |
 | --- | --- |
@@ -58,7 +109,11 @@ Trial statuses are `SCREENING_BARRIER`, `NEEDS_MORE_INFORMATION` and
 `POTENTIAL_MATCH_FOR_REVIEW`. All require human review. `match_score` is a fraction
 of satisfied criteria, not a probability of eligibility.
 
-## Failure and readiness behavior
+## Compatibility route and readiness
+
+The deprecated `POST /screen` waits for the complete `ScreenResponse`. Existing
+CLI and integration clients retain the following behavior; the browser no longer
+calls this route. It does not provide the job API's cancellation or execution deadline.
 
 | Condition | HTTP / response |
 | --- | --- |
@@ -72,8 +127,7 @@ of satisfied criteria, not a probability of eligibility.
 
 An uncaught backend `TimeoutError` returns 504 with `SCREENING_TIMEOUT`.
 Provider timeout failures caught inside the workflow follow the dependency/partial
-response rules above. The browser has a five-minute wait limit; cancellation does
-not guarantee backend cancellation. [Call sequence and timeout boundaries](APPLICATION_DESIGN.md#4-screening-request-sequence).
+response rules above. See the [job sequence and timeout boundaries](APPLICATION_DESIGN.md#4-screening-request-sequence).
 
 Consumers must check `result_status` and `errors`, not only HTTP 200. Dependencies
 never masquerade as an unknown patient or invalid clinical input. Error details
@@ -89,7 +143,10 @@ Readiness does not establish model permissions or inference availability.
 
 - [HTTP adapter](../../services/rag_workflow/api.py),
   [workflow](../../services/rag_workflow/workflow.py),
-  [schemas](../../services/rag_workflow/schemas.py).
+  [schemas](../../services/rag_workflow/schemas.py),
+  [job store](../../services/rag_workflow/jobs.py) and
+  [worker](../../services/rag_workflow/worker.py).
+- `test_jobs.py`: shared job state, execution, cancellation, deadlines and failures.
 - `test_api_dependency_failures.py`: index failures, malformed query hits,
   provider/assessment failures and preserved input error semantics.
 - `test_api_model_selection.py`: default and explicit model choices, index

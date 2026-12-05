@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const path = require('node:path');
+const { screenResponse } = require('./job-flow.cjs');
 
 // Real browser -> Nginx -> FastAPI -> offline screening. No intercepted APIs.
 test('patient selection, screening and evidence review', async ({ page }) => {
@@ -12,13 +13,7 @@ test('patient selection, screening and evidence review', async ({ page }) => {
   expect(patientId).not.toBe('');
   await page.locator('#question').fill('Which type 2 diabetes trials may suit this patient?');
   await page.locator('#topK').selectOption('3');
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/screen') && response.request().method() === 'POST',
-  );
-  await page.locator('#runBtn').click();
-  const response = await responsePromise;
-  expect(response.status()).toBe(200);
-  const body = await response.json();
+  const body = await screenResponse(page);
   expect(body.mode).toBe('offline');
   expect(body.candidate_trials).toHaveLength(3);
   await expect(page.locator('#results')).toBeVisible();
@@ -47,7 +42,7 @@ test('empty question is explained before submitting', async ({ page }) => {
   await expect(page.locator('#runBtn')).toBeEnabled();
   let submissions = 0;
   page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().endsWith('/screen')) submissions++;
+    if (request.method() === 'POST' && request.url().endsWith('/screen/jobs')) submissions++;
   });
   await page.locator('#question').fill('');
   await page.locator('#runBtn').click();
@@ -61,14 +56,7 @@ test('a relevant question does not require a frontend keyword', async ({ page })
   const question = 'Find studies about kidney function.';
   await page.locator('#question').fill(question);
   await page.locator('#topK').selectOption('1');
-  const pending = page.waitForResponse(
-    (response) => response.url().endsWith('/screen') && response.request().method() === 'POST',
-    { timeout: 10000 },
-  );
-  await page.locator('#runBtn').click();
-  const response = await pending;
-  expect(response.status()).toBe(200);
-  const body = await response.json();
+  const body = await screenResponse(page);
   expect(body.question).toBe(question);
   expect(body.result_status).toBe('OK');
   expect(body.candidate_trials).toHaveLength(1);
@@ -96,7 +84,7 @@ test('a failed patient read can be retried without reloading the page', async ({
 });
 
 test('frontend proxy preserves API validation errors', async ({ request }) => {
-  const response = await request.post('/screen', {
+  const response = await request.post('/screen/jobs', {
     data: { patient_id: 'not-a-patient', question: 'Trial screening', top_k: 99 },
   });
   expect(response.status()).toBe(422);

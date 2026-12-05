@@ -4,13 +4,18 @@ import os
 from datetime import UTC, datetime
 from functools import lru_cache
 from threading import Lock
+from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 
 from .config import Settings
+from .data import validate_patient
+from .jobs import JobStore
 from .observability import (
+    REQUEST_ID,
     RequestLoggingMiddleware,
     configure_logging,
     emit,
@@ -19,13 +24,14 @@ from .observability import (
 )
 from .providers import ProviderError
 from .readiness import ReadinessProbe
-from .schemas import RetrievalModel, ScreenRequest, ScreenResponse
+from .schemas import RetrievalModel, ScreenJob, ScreenRequest, ScreenResponse
 from .workflow import ScreeningWorkflow
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
     app = FastAPI(title="TrialMatch API", version="0.1.0")
+    app.state.job_store = JobStore()
     origins = [
         item.strip()
         for item in os.environ.get(
@@ -114,7 +120,66 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ]
         }
 
-    @app.post("/screen", response_model=ScreenResponse)
+    def queue_call(function, *args):
+        try:
+            return function(*args)
+        except RedisError as exc:
+            raise HTTPException(
+                503, detail={"code": "QUEUE_UNAVAILABLE", "message": "Screening queue unavailable."}
+            ) from exc
+
+    def job_response(job):
+        if job is None:
+            raise HTTPException(404, detail="Screening job not found or expired.")
+        return app.state.job_store.public(job)
+
+    @app.post("/screen/jobs", response_model=ScreenJob, status_code=202, tags=["Screening jobs"])
+    def submit_screen(request: ScreenRequest):
+        try:
+            service = workflow()
+            resolved = config.for_retrieval(request.retrieval_model)
+            resolved.validate()
+            if resolved.mode == "offline" and request.retrieval_model is not None:
+                raise ValueError("Retrieval model selection requires live mode")
+            if request.patient is not None:
+                validate_patient(request.patient)
+            else:
+                service.store.patient(request.patient_id)
+        except KeyError as exc:
+            raise HTTPException(404, detail="Patient not found") from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(422, detail="Invalid screening input or configuration.") from exc
+        except (FileNotFoundError, ProviderError) as exc:
+            raise HTTPException(
+                503,
+                detail={
+                    "code": "SCREENING_UNAVAILABLE",
+                    "message": "Screening data or model unavailable.",
+                },
+            ) from exc
+        store = app.state.job_store
+        if not queue_call(store.healthy):
+            raise HTTPException(
+                503,
+                detail={"code": "WORKER_UNAVAILABLE", "message": "Screening worker unavailable."},
+            )
+        job = queue_call(store.submit, request, resolved, service.store.hashes, REQUEST_ID.get())
+        emit("screening_job_submitted", job_id=job["job_id"])
+        return JSONResponse(
+            status_code=202, content=job, headers={"Location": f"/screen/jobs/{job['job_id']}"}
+        )
+
+    @app.get("/screen/jobs/{job_id}", response_model=ScreenJob, tags=["Screening jobs"])
+    def screening_job(job_id: UUID):
+        return job_response(queue_call(app.state.job_store.get, job_id.hex))
+
+    @app.post("/screen/jobs/{job_id}/cancel", response_model=ScreenJob, tags=["Screening jobs"])
+    def cancel_screening_job(job_id: UUID):
+        job = job_response(queue_call(app.state.job_store.cancel, job_id.hex))
+        emit("screening_job_cancel_requested", job_id=job_id.hex)
+        return JSONResponse(status_code=202 if job["status"] == "cancelling" else 200, content=job)
+
+    @app.post("/screen", response_model=ScreenResponse, deprecated=True)
     def screen(request: ScreenRequest):
         try:
             service = workflow()

@@ -281,11 +281,26 @@ def serve():
     )
 
 
+def worker():
+    # Restore each worker's local index manifests against the already prepared collections.
+    prepare()
+    os.execvp(sys.executable, [sys.executable, "-m", "services.rag_workflow.worker"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",
-        choices=["publish", "fetch", "process", "validate", "retrieve", "prepare", "serve"],
+        choices=[
+            "publish",
+            "fetch",
+            "process",
+            "validate",
+            "retrieve",
+            "prepare",
+            "serve",
+            "worker",
+        ],
     )
     parser.add_argument("--source")
     parser.add_argument("--output")
@@ -294,6 +309,8 @@ def main():
     args = parser.parse_args()
     if args.action == "serve":
         serve()
+    elif args.action == "worker":
+        worker()
     elif args.action == "prepare":
         prepare()
     elif args.action == "publish":

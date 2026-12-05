@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { screenResponse } = require('./job-flow.cjs');
 
 async function openApp(page) {
   await page.goto('/');
@@ -10,14 +11,7 @@ async function openApp(page) {
 
 async function screen(page) {
   await page.locator('#topK').selectOption('1');
-  const pending = page.waitForResponse(
-    (r) => r.url().endsWith('/screen') && r.request().method() === 'POST',
-  );
-  await page.locator('#runBtn').click();
-  const response = await pending;
-  expect(response.status()).toBe(200);
-  expect(response.headers()['x-request-id']).toMatch(/^[a-f0-9]{32}$/);
-  const data = await response.json();
+  const data = await screenResponse(page);
   expect(data.result_status).toBe('OK');
   await expect(page.locator('#results')).toBeVisible();
   await page
@@ -129,11 +123,7 @@ test('real backend: reviews stay attached to the selected trial and criterion', 
 }) => {
   await openApp(page);
   await page.locator('#topK').selectOption('3');
-  const pending = page.waitForResponse(
-    (r) => r.url().endsWith('/screen') && r.request().method() === 'POST',
-  );
-  await page.locator('#runBtn').click();
-  const source = await (await pending).json();
+  const source = await screenResponse(page);
   expect(source.candidate_trials).toHaveLength(3);
   const card = page.locator('.trial-card').nth(1);
   await card
@@ -199,17 +189,26 @@ test('real backend: review controls remain usable on a narrow light-theme page',
 });
 
 // Controlled failure injection only; success/review tests above call the real API.
+async function mockJob(page, status, result = null, error = null) {
+  const job = { job_id: 'injected-job', status, result, error };
+  await page.route('**/screen/jobs', (route) =>
+    route.fulfill({ status: 202, json: { ...job, status: 'queued', result: null, error: null } }),
+  );
+  await page.route('**/screen/jobs/injected-job', (route) =>
+    route.fulfill({ status: 200, json: job }),
+  );
+}
+
 test('injected empty response: show an explicit empty result without trial cards', async ({
   page,
 }) => {
   await openApp(page);
   const source = await screen(page);
-  await page.route('**/screen', (route) =>
-    route.fulfill({
-      status: 200,
-      json: { ...source, candidate_trials: [], answer: 'No candidates returned for this test.' },
-    }),
-  );
+  await mockJob(page, 'succeeded', {
+    ...source,
+    candidate_trials: [],
+    answer: 'No candidates returned for this test.',
+  });
   await page.locator('#runBtn').click();
   await expect(page.locator('#results')).toContainText('No candidate trials returned');
   await expect(page.locator('.trial-card')).toHaveCount(0);
@@ -223,17 +222,18 @@ test('injected provider failure: show error, restore controls, and do not retry 
   page,
 }) => {
   await openApp(page);
+  await mockJob(page, 'failed', null, {
+    code: 'PROVIDER_UNAVAILABLE',
+    message: 'Test provider failure',
+    status_code: 503,
+  });
   let calls = 0;
-  await page.route('**/screen', async (route) => {
-    calls++;
-    await route.fulfill({
-      status: 503,
-      json: { detail: { code: 'PROVIDER_UNAVAILABLE', message: 'Test provider failure' } },
-    });
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/screen/jobs')) calls++;
   });
   await page.locator('#runBtn').click();
   await expect(page.locator('#error')).toContainText('HTTP 503');
-  await expect(page.locator('#error')).toContainText('PROVIDER_UNAVAILABLE');
+  await expect(page.locator('#error')).toContainText('Test provider failure');
   await expect(page.locator('#runBtn')).toBeEnabled();
   await expect(page.locator('#progress')).toBeHidden();
   await expect(page.locator('#results')).toBeHidden();
@@ -241,39 +241,37 @@ test('injected provider failure: show error, restore controls, and do not retry 
 });
 
 for (const action of ['cancel', 'timeout']) {
-  test(`injected pending request: ${action} displays feedback and restores controls`, async ({
+  test(`injected running job: ${action} cancels on the server before restoring controls`, async ({
     page,
   }) => {
     await openApp(page);
     if (action === 'timeout') await page.clock.install();
-    let release;
-    const held = new Promise((resolve) => {
-      release = resolve;
-    });
-    let arrived;
-    const requestArrived = new Promise((resolve) => {
-      arrived = resolve;
-    });
-    await page.route('**/screen', async (route) => {
-      arrived();
-      await held;
-      await route
-        .fulfill({ status: 503, json: { detail: 'Injected slow response' } })
-        .catch(() => {});
+    let status = 'running';
+    let cancellations = 0;
+    const job = () => ({ job_id: 'injected-job', status, result: null, error: null });
+    await page.route('**/screen/jobs', (route) => route.fulfill({ status: 202, json: job() }));
+    await page.route('**/screen/jobs/injected-job', (route) =>
+      route.fulfill({ status: 200, json: job() }),
+    );
+    await page.route('**/screen/jobs/injected-job/cancel', async (route) => {
+      cancellations++;
+      status = 'cancelled';
+      await route.fulfill({ status: 200, json: job() });
     });
     await page.locator('#runBtn').click();
-    await requestArrived;
     await expect(page.locator('#progress')).toBeVisible();
     await expect(page.locator('#runBtn')).toBeDisabled();
     await expect(page.locator('#patientSelect')).toBeDisabled();
     if (action === 'cancel') await page.locator('#cancelBtn').click();
-    else await page.clock.fastForward(300001);
+    else await page.clock.fastForward(610001);
     await expect(page.locator('#error')).toContainText(
-      action === 'cancel' ? 'Request cancelled.' : 'Request timed out after five minutes.',
+      action === 'cancel'
+        ? 'Screening cancelled.'
+        : 'Screening timed out and the backend task was cancelled.',
     );
+    expect(cancellations).toBe(1);
     await expect(page.locator('#runBtn')).toBeEnabled();
     await expect(page.locator('#patientSelect')).toBeEnabled();
     await expect(page.locator('#progress')).toBeHidden();
-    release();
   });
 }

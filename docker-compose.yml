@@ -19,8 +19,9 @@ services:
       - ./secrets:/secrets:ro
 
   rag-api:
+    image: ${COMPOSE_PROJECT_NAME:-trialmatch}-rag-api
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
-    build:
+    build: &backend-build
       context: .
       dockerfile: docker/rag-api/Dockerfile
     command:
@@ -37,7 +38,7 @@ services:
       - /app/services/rag_workflow
       - --reload-dir
       - /app/services/frontend
-    environment:
+    environment: &backend-environment
       TRIALMATCH_SERVE_UI: "false"
       ANONYMIZED_TELEMETRY: "False"
       TRIALMATCH_MODE: ${TRIALMATCH_MODE:-offline}
@@ -55,10 +56,11 @@ services:
       TRIALMATCH_ARTIFACTS: artifacts/infra/rag_workflow
       CHROMADB_HOST: rag-chromadb
       CHROMADB_PORT: "8000"
+      REDIS_URL: redis://rag-redis:6379/0
       TRIALMATCH_CORS_ORIGINS: ${TRIALMATCH_CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
-    volumes:
+    volumes: &backend-volumes
       - ./services/rag_workflow:/app/services/rag_workflow:ro
       - ./services/frontend:/app/services/frontend:ro
       - ./services/trial_ingestion/data/processed:/app/services/trial_ingestion/data/processed:ro
@@ -69,6 +71,8 @@ services:
       trial-processing:
         condition: service_completed_successfully
       rag-chromadb:
+        condition: service_healthy
+      rag-redis:
         condition: service_healthy
     healthcheck:
       test:
@@ -83,6 +87,30 @@ services:
       timeout: 10s
       retries: 18
 
+  rag-worker:
+    image: ${COMPOSE_PROJECT_NAME:-trialmatch}-rag-api
+    build: *backend-build
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    init: true
+    restart: unless-stopped
+    command: [python, -m, services.rag_workflow.worker]
+    environment: *backend-environment
+    volumes: *backend-volumes
+    stop_grace_period: 330s
+    depends_on:
+      trial-processing:
+        condition: service_completed_successfully
+      rag-chromadb:
+        condition: service_healthy
+      rag-redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -m, services.rag_workflow.worker, --health]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+
   frontend:
     build:
       context: .
@@ -95,6 +123,8 @@ services:
     depends_on:
       rag-api:
         condition: service_healthy
+      rag-worker:
+        condition: service_healthy
 
   rag-chromadb:
     build:
@@ -103,5 +133,18 @@ services:
     volumes:
       - rag-chroma-data:/data
 
+  rag-redis:
+    image: redis:7.4.7-alpine@sha256:02f2cc4882f8bf87c79a220ac958f58c700bdec0dfb9b9ea61b62fb0e8f1bfcf
+    restart: unless-stopped
+    command: [redis-server, --appendonly, 'yes', --appendfsync, everysec]
+    volumes:
+      - rag-redis-data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
 volumes:
   rag-chroma-data:
+  rag-redis-data:

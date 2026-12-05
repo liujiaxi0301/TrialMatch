@@ -11,7 +11,7 @@ const state = {
   metadata: null,
   selected: '',
   busy: false,
-  controller: null,
+  job: null,
   json: null,
   filename: 'response.json',
   selection: 0,
@@ -218,6 +218,40 @@ function renderScreen(data) {
   );
   window.TrialMatchReview.mount(data, $('results'), jsonDialog);
 }
+const terminalJobStates = new Set(['succeeded', 'failed', 'cancelled']);
+function updateJobProgress(job) {
+  const label = job.cancelRequested
+    ? 'Cancelling'
+    : { queued: 'Queued', running: 'Screening', cancelling: 'Cancelling' }[job.response?.status] ||
+      'Submitting';
+  $('progressText').textContent = `${label} · ${Math.floor((Date.now() - job.started) / 1000)}s`;
+}
+async function cancelScreen(reason = 'user') {
+  const job = state.job;
+  if (!job || job.cancelling || terminalJobStates.has(job.response?.status)) return;
+  job.cancelRequested = true;
+  job.cancelReason = reason;
+  updateJobProgress(job);
+  // A cancellation during submission is sent as soon as the server returns its job ID.
+  if (!job.id) return;
+  job.cancelling = true;
+  $('cancelBtn').disabled = true;
+  try {
+    const response = await api(`/screen/jobs/${encodeURIComponent(job.id)}/cancel`, {
+      method: 'POST',
+    });
+    if (!terminalJobStates.has(job.response?.status)) job.response = response;
+  } catch (error) {
+    if (state.job === job) {
+      job.cancelRequested = false;
+      $('error').textContent =
+        `Cancellation could not be confirmed: ${error.message}. You can try Cancel again; the task may still be running.`;
+    }
+  } finally {
+    job.cancelling = false;
+    if (state.job === job) $('cancelBtn').disabled = false;
+  }
+}
 async function run() {
   if (state.busy || !state.patient) return;
   const question = $('question').value.trim();
@@ -229,21 +263,18 @@ async function run() {
   $('emptyState').hidden = true;
   state.busy = true;
   setControls();
-  const controller = new AbortController();
-  state.controller = controller;
-  const started = Date.now();
+  const job = { id: null, response: null, started: Date.now(), cancelRequested: false };
+  state.job = job;
   $('progress').hidden = false;
+  $('cancelBtn').disabled = false;
   let outcome = 'error';
   window.dispatchEvent(new CustomEvent('trialmatch:activity', { detail: 'start' }));
-  const update = () => {
-    $('progressText').textContent =
-      `Screening · ${Math.floor((Date.now() - started) / 1000)}s · waiting for actual backend response`;
-  };
-  update();
-  const timer = setInterval(update, 1000),
-    timeout = setTimeout(() => controller.abort('timeout'), 300000);
+  updateJobProgress(job);
+  const timer = setInterval(() => updateJobProgress(job), 1000);
+  // The server limits queue waiting and execution to five minutes each.
+  const timeout = setTimeout(() => cancelScreen('timeout'), 610000);
   try {
-    const data = await api('/screen', {
+    job.response = await api('/screen/jobs', {
       method: 'POST',
       body: JSON.stringify({
         patient_id: state.patient.patient_id,
@@ -251,28 +282,53 @@ async function run() {
         top_k: Number($('topK').value),
         ...(state.metadata.mode === 'live' ? { retrieval_model: $('retrievalModel').value } : {}),
       }),
-      signal: controller.signal,
     });
-    renderScreen(data);
-    outcome = data.result_status === 'ERROR' ? 'error' : 'complete';
-    $('results').hidden = false;
+    job.id = job.response.job_id;
+    if (job.cancelRequested) await cancelScreen(job.cancelReason);
+    while (!terminalJobStates.has(job.response.status)) {
+      updateJobProgress(job);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (terminalJobStates.has(job.response.status)) break;
+      try {
+        const response = await api(`/screen/jobs/${encodeURIComponent(job.id)}`);
+        // Cancellation may finish while this status request is still in flight.
+        if (!terminalJobStates.has(job.response.status)) job.response = response;
+      } catch (error) {
+        if (!terminalJobStates.has(job.response.status)) throw error;
+      }
+    }
+    const { status, result, error } = job.response;
+    $('error').textContent = '';
+    if (status === 'cancelled') {
+      outcome = 'cancelled';
+      $('error').textContent =
+        job.cancelReason === 'timeout'
+          ? 'Screening timed out and the backend task was cancelled. No eligibility conclusion was made.'
+          : 'Screening cancelled. No eligibility conclusion was made.';
+      $('emptyState').hidden = false;
+    } else {
+      if (result) {
+        renderScreen(result);
+        $('results').hidden = false;
+      }
+      if (status === 'failed') {
+        $('error').textContent =
+          `Screening failed${error?.status_code ? ` (HTTP ${error.status_code})` : ''}: ${error?.message || 'No eligibility conclusion was made.'}`;
+        if (!result) $('emptyState').hidden = false;
+      } else outcome = 'complete';
+    }
   } catch (error) {
-    if (controller.signal.aborted) outcome = 'cancelled';
-    $('error').textContent = controller.signal.aborted
-      ? controller.signal.reason === 'timeout'
-        ? 'Request timed out after five minutes. Check backend logs before retrying.'
-        : 'Request cancelled. The backend may still be completing its work.'
-      : `Request failed${error.status ? ` (HTTP ${error.status})` : ''}: ${error.message}`;
-    if (error.body?.result_status === 'ERROR') {
-      renderScreen(error.body);
-      $('results').hidden = false;
-    } else $('emptyState').hidden = false;
+    $('error').textContent =
+      error.status === 404 && job.id
+        ? 'This screening task is unavailable or has expired. No eligibility conclusion was made.'
+        : `Request failed${error.status ? ` (HTTP ${error.status})` : ''}: ${error.message}${job.id ? ` The status of job ${job.id} could not be confirmed; it may still be running.` : ''}`;
+    $('emptyState').hidden = false;
   } finally {
     window.dispatchEvent(new CustomEvent('trialmatch:activity', { detail: outcome }));
     clearInterval(timer);
     clearTimeout(timeout);
     state.busy = false;
-    state.controller = null;
+    state.job = null;
     $('progress').hidden = true;
     setControls();
   }
@@ -282,7 +338,7 @@ $('queryForm').addEventListener('submit', (event) => {
   event.preventDefault();
   run();
 });
-$('cancelBtn').addEventListener('click', () => state.controller?.abort('user'));
+$('cancelBtn').addEventListener('click', () => cancelScreen());
 $('patientSearch').addEventListener('input', () => {
   const id = patientOptions();
   if (id !== state.selected) selectPatient(id);
