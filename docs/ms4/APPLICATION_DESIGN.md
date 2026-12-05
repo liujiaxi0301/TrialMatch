@@ -121,24 +121,24 @@ sequenceDiagram
     User->>UI: Select patient and enter question
     UI->>Proxy: POST /screen (browser waits up to 300 s)
     Proxy->>API: Forward request (300 s read inactivity timeout)
-    Note over API,Guard: Logical modules; rules and guard execute inside the API container
+    Note over API,Guard: Logical modules. Rules and guard execute inside the API container
     API->>RET: Stage 1: rank trials for the question
-    Note over RET: Offline: BM25; live: BM25 + matching vector index
+    Note over RET: Offline: BM25. Live: BM25 + matching vector index
     RET-->>API: Candidate trial IDs and scores
     loop Each candidate trial
         API->>Rules: Stage 2: assess each criterion against patient facts
         Rules-->>API: Supported judgments and unresolved criteria
         alt Live mode and inference budget available
             API->>Model: Batch unresolved criteria with selected evidence
-            Note over API,Model: 45 s per provider HTTP attempt; bounded retries
+            Note over API,Model: 45 s per provider HTTP attempt with bounded retries
             Model-->>API: Proposed judgments with evidence IDs
             API->>Guard: Validate IDs/citations and check evidence support
             Guard-->>API: Verified judgments or UNKNOWN with reasons
-            Note over API,Guard: Preserve valid entries; retry invalid output once; retain persistent errors
+            Note over API,Guard: Preserve valid entries, retry invalid output once, retain persistent errors
         else Offline or budget exhausted
             Note over API: Unsupported criteria remain UNKNOWN
         end
-        API->>API: Check patient fact IDs; aggregate status and evidence
+        API->>API: Check patient fact IDs, aggregate status and evidence
     end
     API-->>Proxy: ScreenResponse with judgments, warnings and errors
     Proxy-->>UI: HTTP / JSON
