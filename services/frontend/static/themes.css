@@ -29,15 +29,15 @@
   min-width: 0;
 }
 .page-intro {
-  min-height: 172px;
-  margin-bottom: 24px;
+  min-height: 0;
+  margin-bottom: 22px;
 }
 .page-intro::after {
   display: none;
 }
 h1 {
-  font-size: clamp(34px, 2.6vw, 54px);
-  line-height: 1.15;
+  font-size: clamp(28px, 2.3vw, 42px);
+  line-height: 1.25;
 }
 .page-intro p {
   font-size: 14px;
@@ -47,14 +47,14 @@ h1 {
   font-size: 10px;
 }
 .composer {
-  padding: 26px 28px 20px;
+  padding: 20px 24px 18px;
 }
 .composer-label {
   font-size: 12px;
 }
 .composer textarea {
   font-size: 16px;
-  min-height: 105px;
+  min-height: 72px;
 }
 .composer-actions label,
 .suggestions,
@@ -141,6 +141,137 @@ summary,
 .criterion p {
   font-size: 14px;
   line-height: 1.75;
+}
+.trial-top .trial-outcome {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: inherit;
+}
+.trial-top .trial-coverage {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.trial-criteria > summary {
+  font-size: 14px;
+  font-weight: 600;
+}
+.criterion {
+  --criterion-label-width: 128px;
+  --criterion-column-gap: 16px;
+  padding: 16px 0;
+}
+.criterion-requirement,
+.criterion-patient,
+.criterion-head {
+  display: grid;
+  grid-template-columns: var(--criterion-label-width) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--criterion-column-gap);
+}
+.criterion-type {
+  display: block;
+  width: fit-content;
+  margin: 4px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  font-weight: 400;
+}
+.criterion-head .status {
+  justify-self: start;
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.criterion-comparison {
+  display: grid;
+  gap: 12px;
+}
+.criterion h4 {
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.criterion-comparison p {
+  margin: 0;
+}
+.criterion-requirement > p {
+  font-size: 17px;
+  line-height: 1.6;
+}
+.context-evidence > summary {
+  padding: 8px 0;
+}
+.evidence {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: baseline;
+  column-gap: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.evidence-list > .evidence:first-child {
+  margin-top: 0;
+}
+.evidence-fact-label {
+  grid-column: 1;
+  font-size: 13px;
+}
+.evidence .evidence-fact-value {
+  grid-column: 2;
+  margin-top: 0;
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.criterion .evidence-fact-date {
+  grid-column: 1 / -1;
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.source-record {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 6px;
+}
+.source-record > summary,
+.criterion-details > summary {
+  padding: 6px 0;
+  font-size: 12px;
+}
+.source-record pre {
+  overflow-wrap: anywhere;
+}
+.criterion-assessment {
+  margin-top: 12px;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--line);
+}
+.criterion-assessment h4 {
+  margin: 0;
+}
+.criterion .criterion-reason {
+  margin: 6px 0 0 calc(var(--criterion-label-width) + var(--criterion-column-gap));
+}
+.criterion-needed {
+  margin-left: calc(var(--criterion-label-width) + var(--criterion-column-gap));
+  border-left: 3px solid #b89b63;
+  padding-left: 12px;
+}
+@media (max-width: 700px) {
+  .criterion-requirement,
+  .criterion-patient,
+  .criterion-head {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .criterion-type {
+    display: inline-block;
+    margin: 0 0 0 6px;
+  }
+  .criterion .criterion-reason,
+  .criterion-needed {
+    margin-left: 0;
+  }
 }
 .result-end {
   font-size: 12px;
@@ -442,6 +573,9 @@ html[data-theme='light'] .trial-card:hover {
 html[data-theme='light'] .trial-title-row h3 {
   color: #31523b;
 }
+html[data-theme='light'] .trial-top .trial-outcome {
+  color: #31523b;
+}
 html[data-theme='light'] .trial-id,
 html[data-theme='light'] .trial-top p {
   color: #657f69;
@@ -558,10 +692,10 @@ html[data-theme='light'] body[data-screening='active'] .composer {
     padding: 32px;
   }
   .page-intro {
-    min-height: 195px;
+    min-height: 0;
   }
   .composer textarea {
-    min-height: 112px;
+    min-height: 72px;
   }
   .empty-state {
     padding: 34px;
@@ -598,7 +732,7 @@ html[data-theme='light'] body[data-screening='active'] .composer {
     display: none;
   }
   h1 {
-    font-size: 34px;
+    font-size: 30px;
   }
   .composer-footer {
     gap: 15px;
@@ -666,7 +800,7 @@ html[data-theme='light'] body[data-screening='active'] .composer {
     padding: 30px 0 24px;
   }
   .page-intro {
-    min-height: 150px;
+    min-height: 0;
   }
   .patient-id-details {
     display: block;
@@ -717,7 +851,7 @@ html[data-theme='light'] body[data-screening='active'] .composer {
     font-size: 18px;
   }
   h1 {
-    font-size: 34px;
+    font-size: 28px;
   }
   .criterion-head {
     flex-wrap: wrap;

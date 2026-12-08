@@ -14,11 +14,9 @@ async function screen(page) {
   const data = await screenResponse(page);
   expect(data.result_status).toBe('OK');
   await expect(page.locator('#results')).toBeVisible();
-  await page
-    .locator('.trial-card > details > summary')
-    .filter({ hasText: 'Criteria & evidence' })
-    .first()
-    .click();
+  await expect(page.locator('.trial-criteria').first()).toHaveJSProperty('open', true);
+  await expect(page.locator('.human-review-banner h3')).toHaveText('Human review');
+  await expect(page.locator('.human-review-count')).toBeHidden();
   return data;
 }
 
@@ -27,7 +25,7 @@ async function editFirst(
   reason = 'Reviewed the synthetic source record for this demonstration.',
 ) {
   const criterion = page.locator('.criterion').first();
-  await criterion.locator('.human-review > summary').click();
+  await criterion.getByText('Review this criterion', { exact: true }).click();
   const original = await criterion.locator('.human-decision').inputValue();
   const decision = original === 'MET' ? 'NOT_MET' : 'MET';
   await criterion.getByLabel('Your assessment', { exact: true }).selectOption(decision);
@@ -48,11 +46,13 @@ test('real backend: review export preserves the original response and evidence',
   await expect(criterion.locator('.human-review-status')).toContainText(
     `Human assessment: ${decision}`,
   );
-  await expect(criterion.locator('.criterion-head .status')).toContainText(original);
+  await expect(criterion.locator('.criterion-head .status')).toHaveAttribute('title', original);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.locator('.human-review-count')).toHaveText(
     '1 criterion review(s) applied locally',
   );
+  await expect(page.locator('.human-review-count')).toBeVisible();
+  await expect(page.locator('.trial-review-count').first()).toBeVisible();
   await expect(page.locator('.human-review-banner')).toContainText('Not saved to the server');
 
   await page.locator('#responseJson').click();
@@ -99,6 +99,8 @@ test('real backend: reason is required and restoring retains local change histor
   await criterion.getByRole('button', { name: 'Apply local review', exact: true }).click();
   await criterion.getByRole('button', { name: 'Restore original assessment', exact: true }).click();
   await expect(page.locator('.human-review-count')).toHaveText('No human edits');
+  await expect(page.locator('.human-review-count')).toBeHidden();
+  await expect(page.locator('.trial-review-count').first()).toBeHidden();
   await expect(criterion.locator('.human-review-status')).toBeEmpty();
   await page.getByRole('button', { name: 'Export human review', exact: true }).click();
   const review = JSON.parse(await page.locator('#jsonPreview').innerText());
@@ -113,6 +115,7 @@ test('real backend: a new screening starts a separate review session', async ({ 
   const second = await screen(page);
   expect(second.run_id).not.toBe(first.run_id);
   await expect(page.locator('.human-review-count')).toHaveText('No human edits');
+  await expect(page.locator('.human-review-count')).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'Export human review', exact: true }),
   ).toBeDisabled();
@@ -126,6 +129,7 @@ test('real backend: reviews stay attached to the selected trial and criterion', 
   const source = await screenResponse(page);
   expect(source.candidate_trials).toHaveLength(3);
   const card = page.locator('.trial-card').nth(1);
+  await expect(card.locator('.trial-criteria')).toHaveJSProperty('open', false);
   await card
     .locator(':scope > details > summary')
     .filter({ hasText: 'Criteria & evidence' })
@@ -140,7 +144,9 @@ test('real backend: reviews stay attached to the selected trial and criterion', 
   await expect(page.locator('.trial-card').first().locator('.trial-review-count')).toHaveText(
     'No human edits for this trial',
   );
+  await expect(page.locator('.trial-card').first().locator('.trial-review-count')).toBeHidden();
   await expect(card.locator('.trial-review-count')).toContainText('1 of');
+  await expect(card.locator('.trial-review-count')).toBeVisible();
   await page.getByRole('button', { name: 'Export human review', exact: true }).click();
   const review = JSON.parse(await page.locator('#jsonPreview').innerText());
   expect(review.criterion_reviews).toHaveLength(1);

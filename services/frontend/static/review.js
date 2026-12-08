@@ -24,17 +24,13 @@ window.TrialMatchReview = (() => {
     banner.setAttribute('aria-label', 'Human review session');
     const summary = element('p', 'human-review-count', 'No human edits');
     summary.setAttribute('role', 'status');
+    summary.hidden = true;
     banner.append(
-      element('h3', '', 'Review the assessments'),
-      element(
-        'p',
-        'small',
-        'Keep the original assessment and add your own decision with a reason.',
-      ),
+      element('h3', '', 'Human review'),
       element(
         'p',
         'small muted',
-        'Session only. Not saved to the server. Export before changing patients, models, or starting another run.',
+        'Not saved to the server. Export before changing patient, model, or starting a new screening.',
       ),
       summary,
     );
@@ -69,6 +65,7 @@ window.TrialMatchReview = (() => {
       if (!card) return;
       card.dataset.trialId = trial.trial_id;
       const trialCount = element('p', 'trial-review-count small', 'No human edits for this trial');
+      trialCount.hidden = true;
       card.querySelector('.trial-top').append(trialCount);
       const criteria = card.querySelectorAll('.criterion');
       trial.criteria_assessments.forEach((assessment, index) => {
@@ -77,7 +74,7 @@ window.TrialMatchReview = (() => {
         row.dataset.criterionId = assessment.criterion_id;
         const key = JSON.stringify([trial.trial_id, assessment.criterion_id]);
         const panel = element('details', 'human-review');
-        panel.append(element('summary', '', 'Add a human assessment'));
+        panel.append(element('summary', '', 'Review this criterion'));
         const fieldset = element('fieldset', 'human-review-fields');
         fieldset.append(element('legend', '', `Review ${assessment.criterion_id}`));
         fieldset.append(element('p', 'small', `Original assessment: ${assessment.decision}`));
@@ -121,6 +118,7 @@ window.TrialMatchReview = (() => {
           summary.textContent = total
             ? `${total} criterion review(s) applied locally`
             : 'No human edits';
+          summary.hidden = total === 0;
           exportButton.disabled = session.history.length === 0;
           const trialTotal = Array.from(session.reviews.values()).filter(
             (item) => item.trial_id === trial.trial_id,
@@ -128,6 +126,7 @@ window.TrialMatchReview = (() => {
           trialCount.textContent = trialTotal
             ? `${trialTotal} of ${trial.criteria_assessments.length} criteria reviewed locally`
             : 'No human edits for this trial';
+          trialCount.hidden = trialTotal === 0;
         }
 
         apply.addEventListener('click', () => {

@@ -16,7 +16,6 @@ const state = {
   filename: 'response.json',
   selection: 0,
 };
-const retrievalNames = { gemini: 'Gemini', finetuned: 'Fine-tuned BioClinical', bm25: 'BM25' };
 const statusNames = {
   SCREENING_BARRIER: 'Screening barrier',
   NEEDS_MORE_INFORMATION: 'More information needed',
@@ -126,6 +125,9 @@ async function selectPatient(id) {
   setControls();
   $('patientCard').textContent = id ? 'Loading patient record…' : 'No patient matches your search.';
   $('contextPill').textContent = 'No patient selected';
+  $('patientHint').textContent = id
+    ? 'Loading the selected patient…'
+    : 'Choose a patient to begin.';
   if (!id) return;
   try {
     const p = await api(`/patients/${encodeURIComponent(id)}`);
@@ -147,9 +149,12 @@ async function selectPatient(id) {
           '',
         )}<p class="source-tiny">A record count is not evidence that a trial criterion is met. Use the linked facts in each assessment.</p></div></details>`;
     $('contextPill').textContent = `Patient ${id.slice(0, 8)}… attached`;
+    $('patientHint').textContent = 'Patient ready.';
   } catch (error) {
     if (version === state.selection) {
       $('patientCard').textContent = 'Patient could not be loaded.';
+      $('patientHint').textContent =
+        'Patient unavailable. Retry the connection or choose another patient.';
       $('error').textContent = error.message;
       $('reconnect').hidden = false;
     }
@@ -160,6 +165,7 @@ async function connect() {
   $('reconnect').hidden = true;
   $('error').textContent = '';
   $('connection').textContent = 'Connecting…';
+  $('patientHint').textContent = 'Loading patients…';
   try {
     const [health, list, metadata] = await Promise.all([
       api('/health'),
@@ -173,12 +179,13 @@ async function connect() {
     $('connection').className = `demo-dot mode-${health.mode}`;
     $('modeBanner').textContent =
       health.mode === 'live'
-        ? 'Live mode · Choose a retrieval model. Gemini assesses criteria for both choices. Historical data; results require review.'
-        : 'Offline preview · BM25 retrieval + rules. No LLM is called; unsupported criteria stay unknown.';
+        ? 'Live screening · Gemini assesses criteria for both retrieval options.'
+        : 'Offline preview · Rules only; no AI screening.';
     const first = patientOptions();
     await selectPatient(first);
   } catch (error) {
     $('connection').textContent = 'Backend unavailable';
+    $('patientHint').textContent = 'Patients unavailable. Retry the backend connection.';
     $('error').textContent = `Cannot connect: ${error.message}`;
     $('reconnect').hidden = false;
     setControls();
@@ -196,9 +203,59 @@ function tone(a) {
       ? 'bad'
       : 'ok';
 }
-function evidence(ids, ledger, title) {
-  if (!ids?.length) return `<p class="small muted">${title}: none cited.</p>`;
-  return `<details class="compact-details"><summary>${title} · ${ids.length} fact(s)</summary>${ids.map((id) => `<div class="evidence"><strong>${esc(id)}</strong><pre>${esc(JSON.stringify(ledger[id] || { warning: 'Source fact missing from response' }, null, 2))}</pre></div>`).join('')}</details>`;
+function decisionLabel(assessment) {
+  if (assessment.decision === 'UNKNOWN') return 'More information needed';
+  if (assessment.criterion_type === 'exclusion')
+    return assessment.decision === 'MET' ? 'Exclusion applies · barrier' : 'Exclusion not met';
+  return assessment.decision === 'MET' ? 'Requirement met' : 'Requirement not met';
+}
+function codeLabel(code) {
+  return code?.text || code?.coding?.find((item) => item.display)?.display || '';
+}
+function factValue(value) {
+  if (value == null) return '';
+  const data = typeof value === 'object' && 'data' in value ? value.data : value;
+  if (data == null) return '';
+  if (typeof data !== 'object') return String(data);
+  if (data.value != null)
+    return [data.comparator, data.value, data.unit || data.code]
+      .filter((part) => part != null && part !== '')
+      .join(' ');
+  return codeLabel(data);
+}
+function factSummary(fact) {
+  const label = fact.label || codeLabel(fact.code) || fact.resource_type || 'Patient fact';
+  const values = [];
+  const value = factValue(fact.value);
+  if (value) values.push(value);
+  for (const component of fact.components || []) {
+    const value = factValue(component.value);
+    if (value) values.push([codeLabel(component.code), value].filter(Boolean).join(': '));
+  }
+  if (fact.resource_type === 'Patient') {
+    if (fact.age_years_at_reference != null)
+      values.push(`Age at reference date: ${fact.age_years_at_reference} years`);
+    if (fact.gender) values.push(`Recorded gender: ${fact.gender}`);
+  }
+  const date = fact.event_date
+    ? `Recorded: ${fact.event_date.slice(0, 10)}`
+    : fact.resource_type === 'Patient' && fact.birth_date
+      ? `Birth date: ${fact.birth_date}`
+      : 'No event date supplied';
+  return `<div class="evidence-fact-label">${esc(label)}</div>${values.map((text) => `<div class="evidence-fact-value">${esc(text)}</div>`).join('')}<p class="evidence-fact-date">${esc(date)}</p>`;
+}
+function evidence(ids, ledger) {
+  if (!ids?.length) return '<p class="small muted">No supporting fact cited.</p>';
+  const facts = ids
+    .map((id) => {
+      const fact = Object.hasOwn(ledger, id) ? ledger[id] : null;
+      const summary = fact
+        ? factSummary(fact)
+        : '<p class="evidence-unavailable">Unavailable: source fact missing from response.</p>';
+      return `<div class="evidence">${summary}<details class="source-record"><summary>View original record</summary><p class="small-code">${esc(id)}</p>${fact ? `<pre>${esc(JSON.stringify(fact, null, 2))}</pre>` : '<p>No original record was returned for this citation.</p>'}</details></div>`;
+    })
+    .join('');
+  return `<div class="evidence-list">${facts}</div>`;
 }
 function sourceLink(url) {
   try {
@@ -210,9 +267,49 @@ function sourceLink(url) {
   }
   return '';
 }
+function renderCriterion(assessment, ledger) {
+  const missing = assessment.missing_information.filter(
+    (item) => item.trim() !== assessment.reason.trim(),
+  );
+  return `<div class="criterion">
+    <div class="criterion-comparison">
+      <section class="criterion-requirement"><h4>Trial requirement <span class="criterion-type">${esc(assessment.criterion_type.toUpperCase())}</span></h4><p>${esc(assessment.criterion_text)}</p></section>
+      <section class="criterion-patient"><h4>Patient facts</h4>${evidence(assessment.evidence_fact_ids, ledger)}</section>
+    </div>
+    <div class="criterion-assessment">
+      <div class="criterion-head"><h4>Assessment</h4><span class="status ${tone(assessment)}" title="${esc(assessment.decision)}">${esc(decisionLabel(assessment))}</span></div>
+      <p class="criterion-reason">${esc(assessment.reason)}</p>
+    </div>
+    ${warnings(assessment.validation_warnings)}
+    ${missing.length ? `<p class="criterion-needed"><strong>Needed:</strong> ${missing.map(esc).join('; ')}</p>` : ''}
+    ${assessment.context_fact_ids.length ? `<details class="context-evidence"><summary>Context only (not supporting evidence)</summary>${evidence(assessment.context_fact_ids, ledger)}</details>` : ''}
+    <details class="criterion-details"><summary>Details</summary><p class="small-code">${esc(assessment.criterion_id)} · method: ${esc(assessment.method)}</p></details>
+  </div>`;
+}
+function renderTrial(trial, index = 0) {
+  const coverage = trial.assessment_coverage;
+  const barriers = coverage.screening_barriers;
+  return `<article class="trial-card">
+    <div class="trial-top">
+      <div class="trial-id">${esc(trial.trial_id)} · ${esc(trial.recruitment_status)}</div>
+      <div class="trial-title-row"><h3>${esc(trial.brief_title || trial.trial_id)}</h3><span class="status ${trial.screening_status === 'SCREENING_BARRIER' ? 'bad' : trial.screening_status === 'NEEDS_MORE_INFORMATION' ? 'warn' : 'ok'}">${esc(statusNames[trial.screening_status] || trial.screening_status)}</span></div>
+      <p class="trial-outcome">${esc(barriers)} screening barrier${barriers === 1 ? '' : 's'} · ${esc(coverage.unknown)} ${coverage.unknown === 1 ? 'criterion needs' : 'criteria need'} more information</p>
+      <p>Snapshot: ${esc(trial.trial_snapshot_date)} · ${sourceLink(trial.source_url)}</p>
+      ${warnings(trial.warnings)}
+    </div>
+    <details class="trial-criteria" ${index === 0 ? 'open' : ''}><summary>Criteria & evidence · ${trial.criteria_assessments.length}</summary><div class="criteria">${trial.criteria_assessments.map((assessment) => renderCriterion(assessment, trial.evidence)).join('')}</div></details>
+    <details><summary>Missing information & screening concerns</summary><div class="criteria">${[...trial.missing_information, ...trial.screening_concerns].map((text) => `<p>${esc(text)}</p>`).join('') || '<p>None listed by the backend.</p>'}</div></details>
+    <details><summary>Technical details</summary><div class="criteria"><p class="trial-coverage">${esc(coverage.known)} of ${esc(coverage.total)} criteria have definite answers${barriers ? `, including ${esc(barriers)} screening barrier${barriers === 1 ? '' : 's'}` : ''}.</p><p class="small">Criterion satisfaction score: ${esc(trial.match_score ?? '—')} / 100. Not an enrollment probability; it does not override a screening barrier.</p><pre>${esc(JSON.stringify(trial.retrieval, null, 2))}</pre></div></details>
+  </article>`;
+}
 function renderScreen(data) {
-  $('results').innerHTML =
-    `<div class="result-heading"><div><h2>Screening results</h2><div class="result-caption">${esc(data.mode.toUpperCase())} · ${esc(data.result_status)} · ${esc(retrievalNames[data.provenance?.retrieval_model] || data.provenance?.embedding_model || 'BM25')} retrieval · Reference ${esc(data.patient_reference_date)}</div></div><button class="quiet" id="responseJson">Export / view JSON</button></div><p class="question-echo">${esc(data.candidate_trials.length)} candidate trial(s) · Patient ${esc(data.patient_id.slice(0, 8))}…</p>${warnings(data.errors, true)}<details class="run-summary"><summary>Screening summary</summary><div class="answer-summary"><p class="question-response">${esc(data.answer)}</p></div></details>${warnings(data.warnings)}${data.candidate_trials.length ? '' : '<div class="empty-state"><h3>No candidate trials returned</h3><p>This does not establish ineligibility for all trials.</p></div>'}${data.candidate_trials.map((t) => `<article class="trial-card"><div class="trial-top"><div class="trial-id">${esc(t.trial_id)} · ${esc(t.recruitment_status)}</div><div class="trial-title-row"><h3>${esc(t.brief_title || t.trial_id)}</h3><span class="status ${t.screening_status === 'SCREENING_BARRIER' ? 'bad' : t.screening_status === 'NEEDS_MORE_INFORMATION' ? 'warn' : 'ok'}">${esc(statusNames[t.screening_status] || t.screening_status)}</span></div><p>Snapshot: ${esc(t.trial_snapshot_date)} · ${sourceLink(t.source_url)}</p><div class="trial-stats"><span><strong>${t.assessment_coverage.known}</strong>known</span><span><strong>${t.assessment_coverage.unknown}</strong>unknown</span><span><strong>${t.assessment_coverage.screening_barriers}</strong>barriers</span></div>${warnings(t.warnings)}</div><details><summary>Criteria & evidence · ${t.criteria_assessments.length}</summary><div class="criteria">${t.criteria_assessments.map((a) => `<div class="criterion"><div class="criterion-head"><span><span class="criterion-type">${esc(a.criterion_type.toUpperCase())}</span>${esc(a.criterion_text)}</span><span class="status ${tone(a)}">${esc(a.decision)}${a.criterion_type === 'exclusion' && a.decision === 'MET' ? ' · exclusion triggered' : ''}</span></div><p>${esc(a.reason)}</p><p class="small-code">${esc(a.criterion_id)} · method: ${esc(a.method)}</p>${warnings(a.validation_warnings)}${evidence(a.evidence_fact_ids, t.evidence, 'Supporting evidence')}${evidence(a.context_fact_ids, t.evidence, 'Context considered (not proof of the decision)')}${a.missing_information.length ? `<p><strong>Needed:</strong> ${a.missing_information.map(esc).join('; ')}</p>` : ''}</div>`).join('')}</div></details><details><summary>Missing information & screening concerns</summary><div class="criteria">${[...t.missing_information, ...t.screening_concerns].map((x) => `<p>${esc(x)}</p>`).join('') || '<p>None listed by the backend.</p>'}</div></details><details><summary>Technical details</summary><div class="criteria"><p class="small">Criterion satisfaction score: ${esc(t.match_score ?? '—')} / 100. Not an enrollment probability; it does not override a screening barrier.</p><pre>${esc(JSON.stringify(t.retrieval, null, 2))}</pre></div></details></article>`).join('')}<div class="result-end">Inclusion MET is favorable. Exclusion MET is a barrier. UNKNOWN must not be interpreted as absence.<br>All results require review. Data and model failures are not patient ineligibility.</div>`;
+  $('results').innerHTML = `
+    <div class="result-heading"><div><h2>Screening results</h2><div class="result-caption">${data.mode === 'live' ? 'Live screening' : 'Offline preview'} · Patient reference date: ${esc(data.patient_reference_date)}${data.result_status === 'PARTIAL' ? ' · Partial results' : data.result_status === 'ERROR' ? ' · Screening failed' : ''}</div></div><button class="quiet" id="responseJson">Export / view JSON</button></div>
+    <p class="question-echo">${esc(data.candidate_trials.length)} candidate trial(s) · Patient ${esc(data.patient_id.slice(0, 8))}…</p>
+    ${warnings(data.errors, true)}
+    <details class="run-summary"><summary>Screening summary</summary><div class="answer-summary"><p class="question-response">${esc(data.answer)}</p></div></details>
+    ${warnings(data.warnings)}
+    ${data.candidate_trials.length ? data.candidate_trials.map(renderTrial).join('') : '<div class="empty-state"><h3>No candidate trials returned</h3><p>This does not establish ineligibility for all trials.</p></div>'}`;
   $('responseJson').addEventListener('click', () =>
     jsonDialog('Actual screening response', data, `screen-${data.run_id}.json`),
   );

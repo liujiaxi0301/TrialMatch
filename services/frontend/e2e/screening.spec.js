@@ -21,15 +21,42 @@ test('patient selection, screening and evidence review', async ({ page }) => {
     await expect(page.locator('#results')).toContainText(trial.trial_id);
     expect(trial.criteria_assessments.length).toBeGreaterThan(0);
   }
-  await page.locator('summary').filter({ hasText: 'Criteria & evidence' }).first().click();
+  const panels = page.locator('.trial-criteria');
+  await expect(panels.first()).toHaveJSProperty('open', true);
+  for (let i = 1; i < body.candidate_trials.length; i++) {
+    await expect(panels.nth(i)).toHaveJSProperty('open', false);
+  }
   await expect(page.locator('.criterion').first()).toBeVisible();
+  const trialIndex = body.candidate_trials.findIndex((trial) =>
+    trial.criteria_assessments.some((assessment) => assessment.evidence_fact_ids.length > 0),
+  );
+  expect(trialIndex).toBeGreaterThanOrEqual(0);
+  const trial = body.candidate_trials[trialIndex];
+  if (trialIndex > 0) await panels.nth(trialIndex).locator(':scope > summary').click();
+  const citedIndex = trial.criteria_assessments.findIndex(
+    (assessment) => assessment.evidence_fact_ids.length > 0,
+  );
+  expect(citedIndex).toBeGreaterThanOrEqual(0);
+  const criterion = panels.nth(trialIndex).locator('.criterion').nth(citedIndex);
+  const supporting = criterion.locator('.evidence-list').first();
+  await expect(supporting).toBeVisible();
+  await expect(supporting.locator('.evidence-fact-label').first()).toBeVisible();
+  const originalRecord = supporting.locator('.source-record').first();
+  await expect(originalRecord).toHaveJSProperty('open', false);
+  await expect(originalRecord.locator('pre')).toBeHidden();
+  await originalRecord.locator('summary').click();
+  await expect(originalRecord.locator('pre')).toBeVisible();
+  const factId = trial.criteria_assessments[citedIndex].evidence_fact_ids[0];
+  expect(JSON.parse(await originalRecord.locator('pre').innerText())).toEqual(
+    trial.evidence[factId],
+  );
+  await originalRecord.locator('summary').click();
   await page.locator('#responseJson').click();
   await expect(page.locator('#dataDialog')).toBeVisible();
   const exported = JSON.parse(await page.locator('#jsonPreview').innerText());
   expect(exported.run_id).toBe(body.run_id);
   expect(exported.candidate_trials).toEqual(body.candidate_trials);
   await page.locator('#closeDialog').click();
-  await page.locator('summary').filter({ hasText: 'Criteria & evidence' }).first().click();
   await page.screenshot({
     path: path.join(process.env.REPORT_DIR || '/reports', 'screening.png'),
     fullPage: true,

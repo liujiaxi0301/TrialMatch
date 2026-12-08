@@ -1,26 +1,41 @@
 .human-review-banner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 20px;
   margin: 18px 0;
-  padding: 20px;
+  padding: 16px 20px;
   border: 1px solid rgba(110, 190, 169, 0.35);
   border-radius: 16px;
   background: rgba(110, 190, 169, 0.07);
 }
 .human-review-banner h3 {
-  margin: 0 0 10px;
+  margin: 0;
+  font-size: 15px;
 }
 .human-review-banner p {
+  margin: 0;
   line-height: 1.6;
+  grid-column: 1;
+}
+.human-review-banner > button {
+  grid-column: 2;
+  grid-row: 1 / 5;
+  align-self: center;
+}
+.human-review-banner .human-review-count {
+  font-size: 12px;
 }
 .human-review-count,
 .trial-review-count {
   font-weight: 600;
 }
 .human-review {
-  margin-top: 16px;
+  margin-top: 6px;
   border-top: 1px solid rgba(135, 160, 155, 0.25);
 }
 .human-review > summary {
-  padding: 14px 0;
+  padding: 8px 0;
+  font-weight: 600;
   cursor: pointer;
 }
 .human-review-fields {
@@ -95,7 +110,12 @@
 }
 @media (max-width: 600px) {
   .human-review-banner {
+    display: block;
     padding: 14px;
+  }
+  .human-review-banner p,
+  .human-review-banner > button {
+    margin-top: 8px;
   }
   .human-review-actions button {
     width: 100%;

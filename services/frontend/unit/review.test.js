@@ -48,6 +48,8 @@ test('review rejects a whitespace-only reason without enabling export', (t) => {
   assert.match(view.rows[0].querySelector('[role="alert"]').textContent, /Add a reason/);
   assert.equal(view.exportButton.disabled, true);
   assert.equal(view.container.querySelector('.human-review-count').textContent, 'No human edits');
+  assert.equal(view.container.querySelector('.human-review-count').hidden, true);
+  assert.equal(view.container.querySelector('.trial-review-count').hidden, true);
 });
 
 test('export keeps source identity, separates trial criteria and leaves the original response unchanged', (t) => {
@@ -55,6 +57,14 @@ test('export keeps source identity, separates trial criteria and leaves the orig
   const original = structuredClone(view.response);
   view.apply(view.rows[0], '  <img src=x onerror=alert(1)>  ');
   view.apply(view.rows[1], 'Contradicting source fact', 'NOT_MET');
+  assert.equal(view.container.querySelector('.human-review-count').hidden, false);
+  assert.equal(
+    view.container.querySelector('.human-review-count').textContent,
+    '2 criterion review(s) applied locally',
+  );
+  for (const count of view.container.querySelectorAll('.trial-review-count')) {
+    assert.equal(count.hidden, false);
+  }
   view.exportButton.click();
   const [, payload, filename] = view.showJson.mock.calls[0].arguments;
   assert.equal(payload.source_run_id, 'run-a');
@@ -80,6 +90,9 @@ test('restoring removes the annotation and retains apply/restore history', (t) =
   view.rows[0].querySelectorAll('button')[1].click();
   assert.equal(view.rows[0].querySelector('select').value, 'UNKNOWN');
   assert.equal(view.rows[0].querySelector('textarea').value, '');
+  assert.equal(view.container.querySelector('.human-review-count').hidden, true);
+  assert.equal(view.container.querySelector('.trial-review-count').hidden, true);
+  assert.equal(view.exportButton.disabled, false);
   view.exportButton.click();
   const payload = view.showJson.mock.calls[0].arguments[1];
   assert.equal(payload.criterion_reviews.length, 0);
@@ -112,6 +125,7 @@ test('mounting another response starts a new session and invalidates the old exp
   );
   assert.equal(next.querySelector('button').disabled, true);
   assert.equal(next.querySelector('.human-review-count').textContent, 'No human edits');
+  assert.equal(next.querySelector('.human-review-count').hidden, true);
   view.exportButton.click();
   assert.equal(view.showJson.mock.callCount(), 0);
 });

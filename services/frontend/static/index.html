@@ -16,7 +16,7 @@
     <header class="topbar">
       <a href="/" class="brand"
         ><span class="brand-icon">T<span>+</span></span
-        >TrialMatch<span class="brand-sub">Screening workspace</span></a
+        >TrialMatch</a
       >
       <div class="top-actions">
         <div class="theme-switch" role="group" aria-label="Color theme">
@@ -37,9 +37,8 @@
     </header>
     <main class="workspace">
       <aside class="patient-panel">
-        <div class="eyebrow">YOUR WORKSPACE</div>
         <h2>Patient context</h2>
-        <p class="small muted">Select a record to begin.</p>
+        <p id="patientHint" class="small muted">Select a patient to begin.</p>
         <label class="field-label" for="patientSearch">Find a patient</label
         ><input
           id="patientSearch"
@@ -58,22 +57,18 @@
           <button id="patientJsonBtn" class="text-button" disabled>View patient record</button
           ><button id="metadataBtn" class="text-button" disabled>Dataset details</button>
         </div>
-        <p class="sidebar-footnote">
-          Synthetic patient records.<br />For research and demonstration.
-        </p>
+        <p class="sidebar-footnote">Synthetic patients · Research demo</p>
       </aside>
       <section class="main-panel">
         <div class="page-intro">
           <div>
-            <div class="eyebrow">TRIAL SCREENING</div>
-            <h1>Find the evidence.<br /><span>See what needs review.</span></h1>
-            <p>Explore candidate trials for your selected patient.</p>
+            <h1>Find trials. <span>Review the evidence.</span></h1>
           </div>
         </div>
         <form id="queryForm">
           <div class="composer">
-            <label class="composer-label" for="question">What would you like to explore?</label
-            ><textarea id="question" rows="3" maxlength="2000" disabled>
+            <label class="composer-label" for="question">What trials are you looking for?</label
+            ><textarea id="question" rows="2" maxlength="2000" disabled>
 Which type 2 diabetes trials may suit this patient, and what information needs review?</textarea
             >
             <div class="composer-footer">
@@ -99,8 +94,7 @@ Which type 2 diabetes trials may suit this patient, and what information needs r
             </div>
           </div>
           <div class="suggestions">
-            <span>Try a question</span
-            ><button
+            <button
               type="button"
               data-question="Which trial criteria require information that is missing from this patient record?"
               disabled
@@ -133,27 +127,12 @@ Which type 2 diabetes trials may suit this patient, and what information needs r
         </div>
         <div id="emptyState" class="empty-state">
           <div class="empty-symbol" aria-hidden="true">⌕</div>
-          <h2>A clearer path to review</h2>
-          <p>Run a screening to explore trials and the evidence behind each result.</p>
-          <div class="answer-outline">
-            <div>
-              <span>01</span><strong>Candidate trials</strong>
-              <p>Find relevant registry records.</p>
-            </div>
-            <div>
-              <span>02</span><strong>Evidence, connected</strong>
-              <p>Review each condition and its sources.</p>
-            </div>
-            <div>
-              <span>03</span><strong>Next steps</strong>
-              <p>Identify gaps and screening concerns.</p>
-            </div>
-          </div>
+          <h2>Your trial results will appear here</h2>
+          <p>Enter a question, then run screening.</p>
         </div>
         <section id="results" hidden aria-live="polite"></section>
         <footer>
-          <span>TrialMatch · MS4</span
-          ><span>Pre-screening support · All results require review</span
+          <span>All results require human review</span
           ><a href="/docs" target="_blank" rel="noopener">API docs</a>
         </footer>
       </section>
@@ -169,6 +148,6 @@ Which type 2 diabetes trials may suit this patient, and what information needs r
     </dialog>
     <script src="/assets/cells.js"></script>
     <script src="/assets/review.js"></script>
-    <script src="/assets/app.js?v=ms4-human-review"></script>
+    <script src="/assets/app.js"></script>
   </body>
 </html>
