@@ -148,6 +148,47 @@ test('controls require a loaded patient and an idle request; model choice requir
   assert.equal(model.disabled, true);
 });
 
+test('connect leaves normal inputs unchanged without a demo preset', async (t) => {
+  const { window, document } = await loadApp(t);
+  const question = document.getElementById('question');
+  const topK = document.getElementById('topK');
+  assert.equal(
+    question.value.trim(),
+    'Which type 2 diabetes trials may suit this patient, and what information needs review?',
+  );
+  assert.equal(topK.value, '3');
+  question.value = 'My screening question';
+  topK.value = '2';
+  await window.connect();
+  assert.equal(question.value, 'My screening question');
+  assert.equal(topK.value, '2');
+});
+
+test('connect initializes a demo preset once and preserves edits on reconnect', async (t) => {
+  const { window, document, state } = await loadApp(t);
+  const preset = { question: 'Find trials with age and BMI requirements', top_k: 1 };
+  const startup = {
+    '/health': { mode: 'offline' },
+    '/patients': { patients: [] },
+    '/metadata': { mode: 'offline', product_demo: preset },
+  };
+  window.fetch = async (url) => {
+    assert.ok(url in startup, `Unexpected request: ${url}`);
+    return response(200, startup[url]);
+  };
+  state.metadata = null;
+  await window.connect();
+  const question = document.getElementById('question');
+  const topK = document.getElementById('topK');
+  assert.equal(question.value, preset.question);
+  assert.equal(topK.value, '1');
+  question.value = 'A different question';
+  topK.value = '4';
+  await window.connect();
+  assert.equal(question.value, 'A different question');
+  assert.equal(topK.value, '4');
+});
+
 test('patient filtering preserves the selected match and returns empty for no matches', async (t) => {
   const { window, document, state } = await loadApp(t);
   state.patients = [

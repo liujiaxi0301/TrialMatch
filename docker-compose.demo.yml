@@ -1,0 +1,12 @@
+# Local demonstration only. No deployed settings or benchmark data are changed.
+services:
+  rag-api:
+    environment: &demo-environment
+      TRIALMATCH_MODE: live
+      GCP_PROJECT: ${GCP_PROJECT:-trialmatch-ac215-yixiao}
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/${DEMO_CREDENTIALS_FILE:-google-credentials.json}
+      TRIALMATCH_PATIENTS: artifacts/product-demo/patients.jsonl
+      TRIALMATCH_MANIFEST: artifacts/product-demo/manifest.json
+      TRIALMATCH_ARTIFACTS: artifacts/product-demo/runtime
+  rag-worker:
+    environment: *demo-environment

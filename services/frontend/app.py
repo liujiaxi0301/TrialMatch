@@ -47,6 +47,7 @@ def create_app(settings=None, *, serve_ui=True):
             ),
             "trial_snapshot_dates": sorted({t["snapshot_date"] for t in data.trials.values()}),
             "health_scope": "Data and manifest only; /health does not verify cloud access or vector readiness.",
+            **({"product_demo": manifest["product_demo"]} if "product_demo" in manifest else {}),
         }
 
     if serve_ui:

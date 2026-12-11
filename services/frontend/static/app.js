@@ -173,6 +173,10 @@ async function connect() {
       api('/metadata'),
     ]);
     state.patients = list.patients;
+    if (!state.metadata && metadata.product_demo) {
+      $('question').value = metadata.product_demo.question;
+      $('topK').value = String(metadata.product_demo.top_k);
+    }
     state.metadata = metadata;
     $('retrievalModelField').hidden = health.mode !== 'live';
     $('connection').textContent = `${health.mode.toUpperCase()} · connected`;

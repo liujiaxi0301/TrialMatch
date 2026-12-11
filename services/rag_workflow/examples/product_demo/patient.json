@@ -1,0 +1,222 @@
+{
+  "schema_version": "0.3",
+  "patient_id": "DEMO-001",
+  "reference_date": "2026-10-11",
+  "synthetic": true,
+  "source_description": "Manually authored fictional patient for the product demonstration. Not a real patient, not Synthea output, and not part of a benchmark.",
+  "demographics": {
+    "fact_id": "demo:DEMO-001:demographics",
+    "resource_type": "Patient",
+    "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+    "source_resource_id": "demographics",
+    "subject_reference": "Patient/DEMO-001",
+    "birth_date": "1970-06-15",
+    "age_years_at_reference": 56,
+    "gender": "female"
+  },
+  "conditions": [
+    {
+      "fact_id": "demo:DEMO-001:type-2-diabetes",
+      "resource_type": "Condition",
+      "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+      "source_resource_id": "type-2-diabetes",
+      "subject_reference": "Patient/DEMO-001",
+      "code": {
+        "text": "Type 2 diabetes mellitus",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "44054006",
+            "display": "Type 2 diabetes mellitus"
+          }
+        ]
+      },
+      "value": {
+        "type": "String",
+        "data": "Type 2 diabetes mellitus was diagnosed on 2018-08-12 and remains active."
+      },
+      "onset_date": "2018-08-12",
+      "recorded_date": "2018-08-12",
+      "raw_verification_status": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+            "code": "confirmed"
+          }
+        ]
+      },
+      "raw_clinical_status": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+            "code": "active"
+          }
+        ]
+      },
+      "status_at_reference_date": "active"
+    }
+  ],
+  "observations": [
+    {
+      "fact_id": "demo:DEMO-001:heart-failure-history",
+      "resource_type": "Observation",
+      "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+      "source_resource_id": "heart-failure-history",
+      "subject_reference": "Patient/DEMO-001",
+      "code": {
+        "text": "History of acute or chronic heart failure",
+        "coding": []
+      },
+      "value": {
+        "type": "String",
+        "data": "No history of acute or chronic heart failure."
+      },
+      "effective_date": "2026-10-11",
+      "raw_status": "final"
+    },
+    {
+      "fact_id": "demo:DEMO-001:ischemic-heart-disease-history",
+      "resource_type": "Observation",
+      "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+      "source_resource_id": "ischemic-heart-disease-history",
+      "subject_reference": "Patient/DEMO-001",
+      "code": {
+        "text": "History of ischemic heart disease",
+        "coding": []
+      },
+      "value": {
+        "type": "String",
+        "data": "No history of ischemic heart disease."
+      },
+      "effective_date": "2026-10-11",
+      "raw_status": "final"
+    },
+    {
+      "fact_id": "demo:DEMO-001:hba1c",
+      "resource_type": "Observation",
+      "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+      "source_resource_id": "hba1c",
+      "subject_reference": "Patient/DEMO-001",
+      "code": {
+        "text": "Hemoglobin A1c",
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "4548-4",
+            "display": "Hemoglobin A1c"
+          }
+        ]
+      },
+      "value": {
+        "type": "Quantity",
+        "data": {
+          "value": 7.8,
+          "unit": "%"
+        }
+      },
+      "effective_date": "2026-10-11",
+      "raw_status": "final"
+    },
+    {
+      "fact_id": "demo:DEMO-001:bmi",
+      "resource_type": "Observation",
+      "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+      "source_resource_id": "bmi",
+      "subject_reference": "Patient/DEMO-001",
+      "code": {
+        "text": "Body mass index (BMI)",
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "39156-5",
+            "display": "Body mass index (BMI)"
+          }
+        ]
+      },
+      "value": {
+        "type": "Quantity",
+        "data": {
+          "value": 32.1,
+          "unit": "kg/m2"
+        }
+      },
+      "effective_date": "2026-10-11",
+      "raw_status": "final"
+    },
+    {
+      "fact_id": "demo:DEMO-001:egfr",
+      "resource_type": "Observation",
+      "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+      "source_resource_id": "egfr",
+      "subject_reference": "Patient/DEMO-001",
+      "code": {
+        "text": "Estimated glomerular filtration rate",
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "33914-3",
+            "display": "Estimated glomerular filtration rate"
+          }
+        ]
+      },
+      "value": {
+        "type": "Quantity",
+        "data": {
+          "value": 92,
+          "unit": "mL/min/1.73m2"
+        }
+      },
+      "effective_date": "2026-10-11",
+      "raw_status": "final"
+    },
+    {
+      "fact_id": "demo:DEMO-001:smoking",
+      "resource_type": "Observation",
+      "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+      "source_resource_id": "smoking",
+      "subject_reference": "Patient/DEMO-001",
+      "code": {
+        "text": "Smoking status",
+        "coding": []
+      },
+      "value": {
+        "type": "CodeableConcept",
+        "data": {
+          "text": "Never smoker",
+          "coding": []
+        }
+      },
+      "effective_date": "2026-10-11",
+      "raw_status": "final"
+    }
+  ],
+  "procedures": [],
+  "medications": {
+    "requests": [],
+    "definitions": [],
+    "dispenses": [],
+    "administrations": [],
+    "statements": [
+      {
+        "fact_id": "demo:DEMO-001:metformin",
+        "resource_type": "MedicationStatement",
+        "source_file": "services/rag_workflow/examples/product_demo/patient.json",
+        "source_resource_id": "metformin",
+        "subject_reference": "Patient/DEMO-001",
+        "code": {
+          "text": "Metformin",
+          "coding": []
+        },
+        "value": {
+          "type": "String",
+          "data": "Patient reports taking metformin 500 mg twice daily since 2018-09-01."
+        },
+        "effective_period": {
+          "start": "2018-09-01"
+        },
+        "date_asserted": "2026-10-11",
+        "raw_status": "active"
+      }
+    ]
+  }
+}

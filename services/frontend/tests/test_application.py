@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from dataclasses import replace
@@ -44,6 +45,19 @@ class ApplicationTests(unittest.TestCase):
             self.assertEqual(client.get("/assets/app.js").status_code, 404)
             self.assertEqual(client.get("/health").status_code, 200)
             self.assertEqual(client.post("/screen", json=self.request).status_code, 200)
+
+    def test_metadata_only_exposes_demo_preset_when_present_in_manifest(self):
+        baseline = self.client.get("/metadata").json()
+        self.assertNotIn("product_demo", baseline)
+        preset = {"question": "Find trials with age and BMI requirements", "top_k": 1}
+        manifest = json.loads(self.settings.manifest_path.read_text())
+        manifest["product_demo"] = preset
+        path = Path(self.temp.name) / "product_demo_manifest.json"
+        path.write_text(json.dumps(manifest))
+        with TestClient(create_app(replace(self.settings, manifest_path=path))) as client:
+            response = client.get("/metadata")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {**baseline, "product_demo": preset})
 
     def test_real_offline_screen_and_evidence(self):
         response = self.client.post("/screen", json=self.request)

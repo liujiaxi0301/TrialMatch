@@ -1,4 +1,4 @@
-.PHONY: dirs build up live down reproduce lint fmt format-check lock-check check hooks pre-commit test coverage frontend-unit system-test async-test e2e ci
+.PHONY: dirs build up live demo demo-down down reproduce lint fmt format-check lock-check check hooks pre-commit test coverage frontend-unit system-test async-test e2e ci
 .DEFAULT_GOAL := up
 
 export LOCAL_UID := $(shell id -u)
@@ -15,6 +15,12 @@ build: dirs
 
 up: dirs
 	TRIALMATCH_MODE=offline docker compose up --build --remove-orphans --wait --wait-timeout 180
+
+demo:
+	bash scripts/product_demo.sh
+
+demo-down:
+	bash scripts/product_demo.sh down
 
 live: dirs
 	docker compose run --build --rm --no-deps rag-api python -c \

@@ -70,6 +70,9 @@ Each Python service has its own Dockerfile and locked dependencies.
 
 ## Quick Start
 
+For the curated video example, see the [local product demo](services/rag_workflow/examples/product_demo/README.md).
+It uses a separate fictional patient and the real screening pipeline without changing the benchmark cohort.
+
 Install Docker and make, start Docker, then run from the repository root:
 
 ```bash
