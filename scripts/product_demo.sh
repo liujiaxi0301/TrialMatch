@@ -21,6 +21,10 @@ if [[ ! -f "$credentials" ]]; then
 fi
 
 python3 scripts/prepare_product_demo.py
+if [[ ! -f services/rag_workflow/index_snapshots/current.json ]]; then
+  docker compose run --rm --no-deps -T -e "GOOGLE_APPLICATION_CREDENTIALS=/$credentials" \
+    trial-processing dvc --cd services/rag_workflow pull index_snapshots/current.json.dvc
+fi
 docker compose up --wait --wait-timeout 180
 docker compose exec -T rag-api python -m services.rag_workflow.cli restore-index \
   --input services/rag_workflow/index_snapshots/current.json

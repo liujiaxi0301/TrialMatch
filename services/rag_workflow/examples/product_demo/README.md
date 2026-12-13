@@ -6,20 +6,20 @@ This case is separate from the Synthea cohort and all evaluation benchmarks.
 
 ## Start locally
 
-From the repository root, with Docker running and Google credentials in `secrets/`:
+Start Docker and put your own Google credentials in `secrets/google-credentials.json`.
+You need access to Vertex AI and the project's DVC and model buckets. From the
+repository root, with Python 3 and Make installed, run
 
 ```bash
-# Default credential filename: google-credentials.json
 make demo
-# This workstation already has the project credential under this filename:
-DEMO_CREDENTIALS_FILE=ms5-ci.json make demo
 ```
 
-Choose the command matching your local credential filename. Open
+For a different filename in `secrets/`, set `DEMO_CREDENTIALS_FILE`. Open
 http://localhost:18090. The patient, question and one-result selection are ready;
 click **Run screening**. Both Gemini and Fine-tuned BioClinical retrieval work.
 The trained option uses the existing November 10 MS3 checkpoint; no model is retrained.
-First startup builds images and prepares both indexes. Later starts reuse them.
+First startup fetches the Gemini snapshot through DVC if missing and prepares
+both indexes. Later starts reuse the local files.
 `make demo-down` stops only this demo and retains its local state.
 
 ## Story to demonstrate
