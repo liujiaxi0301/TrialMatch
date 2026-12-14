@@ -18,18 +18,21 @@ Five Mermaid diagrams parsed successfully. The worker restores its index manifes
 before accepting jobs, and deployment drains old API pods before updating the UI.
 
 The December 5 checks used the working tree recorded in the evidence file; image
-tags include its content fingerprint. Development continues on `yixiao/ms5-infra`;
-[GitHub Actions lists checks for each pushed commit](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Ayixiao%2Fms5-infra).
-The older CI run and December 3 evidence below are retained as a dated baseline.
-No merge to `main` or automatic main-branch deployment has occurred.
+tags include its content fingerprint. These results were gathered from
+`yixiao/ms5-infra`; [its GitHub Actions history](https://github.com/liujiaxi0301/TrialMatch/actions?query=branch%3Ayixiao%2Fms5-infra)
+records later branch checks. At the time of this validation, MS5 had not
+been merged into `main`, and automatic main-branch deployment had not been
+verified. This is a dated record, not a statement about later submissions.
 
 ## Verified evidence
 
-[GitHub Actions run 47084151895](https://github.com/liujiaxi0301/TrialMatch/actions/runs/47084151895)
-passed all **5 CI jobs** on `yixiao/ms5-infra` for commit
-`1a9f0b6e80799fc8d022033545980c0a55b99c7b`. The December 3 evidence below records
-local tests and direct cloud execution. The main-branch automatic release workflow
-is separate and has not been exercised.
+A [December 8 development-branch CI run](https://github.com/liujiaxi0301/TrialMatch/actions/runs/48137380707)
+passed all **5 CI jobs** for commit `3e00e811`.
+
+An earlier [December 3 CI run](https://github.com/liujiaxi0301/TrialMatch/actions/runs/47084151895)
+also passed all five jobs for commit `1a9f0b6e80799fc8d022033545980c0a55b99c7b`.
+The detailed December 3 checks below are retained as historical evidence.
+Neither branch CI run verifies the separate automatic `main` release workflow.
 
 | Check | Observed outcome |
 | --- | --- |
@@ -70,8 +73,8 @@ index; the GCS active-release pointer matched the deployed candidate. Both retri
 options passed their live HTTP checks and public Gateway requests after rollout.
 Replica scaling **1 → 2 → 1** was repeated on this release. The
 [release evidence](evidence/ml-release.json) ties these checks to the model,
-pipeline, build source and image digests. Branch CI has passed; the MS5 changes
-remain on `yixiao/ms5-infra`, so automatic deployment from `main` remains unverified.
+pipeline, build source and image digests. This evidence is separate from
+verification of an automatic deployment triggered by `main`.
 
 ## Automated checks
 

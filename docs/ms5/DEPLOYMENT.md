@@ -149,9 +149,10 @@ untracked upload to an arbitrary bucket is not an approved dataset update.
 `.github/workflows/pipeline-checks.yml` checks PRs and development pushes. On `main`,
 `.github/workflows/deploy.yml` calls the same checks and then deploys. Its concurrency
 group serializes releases; deployments are not cancelled halfway through a rollout.
-[Branch CI passed all 5 jobs](https://github.com/liujiaxi0301/TrialMatch/actions/runs/47084151895)
-for `1a9f0b6e80799fc8d022033545980c0a55b99c7b` on `yixiao/ms5-infra`. The changes
-have not been merged into `main`; its automatic release workflow remains unverified.
+A [December 8, 2026 development-branch CI run](https://github.com/liujiaxi0301/TrialMatch/actions/runs/48137380707)
+passed all five jobs for commit `3e00e811` on `yixiao/ms5-infra`.
+At the time of that run, MS5 had not yet been merged into `main`.
+This verifies development CI, not a deployment triggered by `main`.
 
 Under **Settings → Secrets and variables → Actions**, the repository secret
 `GOOGLE_APPLICATION_CREDENTIALS` must contain the dedicated project CI account's JSON,
